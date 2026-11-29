@@ -32,6 +32,12 @@ p{line-height:1.5}
 .stat{background:var(--panel);border:1px solid var(--border);padding:17px;border-radius:11px;min-width:0}
 .stat-label{font-size:12px;color:var(--muted)}
 .stat-value{font-size:25px;font-weight:750;margin-top:8px;overflow-wrap:anywhere}
+.stat-clickable{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:.15s}
+.stat-clickable:hover{border-color:var(--green);transform:translateY(-1px)}
+.stat-clickable:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.stat-clickable.status-red{border-color:var(--red)}
+.stat-clickable.status-yellow{border-color:var(--yellow)}
+.stat-clickable.status-green{border-color:var(--green)}
 .nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}
 .nav button,.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:7px;font-size:12px}
 .nav button.active{border-color:var(--green);color:var(--green)}
@@ -93,7 +99,14 @@ p{line-height:1.5}
 .dashboard-item-title{font-weight:bold;overflow-wrap:anywhere}
 .dashboard-item-sub{color:var(--muted);margin-top:4px;line-height:1.4}
 .dashboard-empty{color:var(--muted);font-size:12px;padding:12px 0}
-footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+.plate-link{display:inline-block;background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:4px 7px;color:var(--blue);font-size:11px;font-weight:bold;text-decoration:none;cursor:pointer}
+.plate-link:hover{border-color:var(--green);color:var(--green)}
+.due-detail{margin-top:12px}
+.due-detail-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:var(--panel2);border-radius:8px;margin-bottom:8px;font-size:12px}
+.due-detail-main{min-width:0}
+.due-detail-title{font-weight:bold}
+.due-detail-sub{color:var(--muted);margin-top:5px;line-height:1.5}
+.due-detail-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233b34;color:#b5ffdc;padding:12px 20px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 #toast.show{opacity:1}
 @media(max-width:850px){.vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
@@ -103,6 +116,7 @@ footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
  .panel{padding:13px}header{padding:16px}.stat{padding:12px}
  .stat-value{font-size:21px}.nav button{padding:9px}
  .stock-columns{grid-template-columns:1fr 1fr}
+ .due-detail-item{align-items:flex-start;flex-direction:column}
 }
 </style>
 </head>
@@ -121,8 +135,17 @@ footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
  <div class="grid stats">
   <div class="stat"><div class="stat-label">Aktiva fordon</div><div class="stat-value" id="totalCars">0</div></div>
   <div class="stat"><div class="stat-label">Totala kostnader</div><div class="stat-value red" id="totalCosts">0 kr</div></div>
-  <div class="stat"><div class="stat-label">Service / besiktning</div><div class="stat-value yellow" id="dueCount">0</div></div>
+  <button type="button" class="stat stat-clickable" id="dueStat" onclick="showDueDetails()">
+   <div class="stat-label">Service / besiktning</div>
+   <div class="stat-value" id="dueCount">0</div>
+   <div class="small muted" id="dueStatSub">Tryck för detaljer</div>
+  </button>
   <div class="stat"><div class="stat-label">Totalt körda mil</div><div class="stat-value blue" id="totalMiles">0</div></div>
+ </div>
+
+ <div class="panel due-detail" id="dueDetails" style="display:none">
+  <div class="row"><h3>Service och besiktning</h3><button class="btn" onclick="hideDueDetails()">Stäng</button></div>
+  <div id="dueDetailsList"></div>
  </div>
 
  <div class="grid two-col" style="margin:20px 0">
@@ -342,7 +365,7 @@ footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
  <section id="backup" class="section"><div class="panel">
   <h2>Säkerhetskopiering</h2><p class="small muted">Alla fordon, historik, lager och påminnelser sparas lokalt i din webbläsare.</p>
   <div class="actions"><button class="btn btn-primary" onclick="exportData()">Exportera säkerhetskopia</button><button class="btn" onclick="el('importFile').click()">Importera säkerhetskopia</button><input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)"><button class="btn btn-danger" onclick="clearAll()">Radera all data</button></div>
-  <hr style="border-color:var(--border);margin:22px 0"><h3>Om Car Garage</h3><p class="small muted">Version 2.3 · Personligt fordonsregister</p>
+  <hr style="border-color:var(--border);margin:22px 0"><h3>Om Car Garage</h3><p class="small muted">Version 2.4 · Personligt fordonsregister</p>
  </div></section>
 </div>
 
@@ -399,6 +422,10 @@ function driven(c){
 }
 function daysUntil(d){if(!d)return null;return Math.ceil((new Date(d+"T00:00:00")-new Date(dateNow()+"T00:00:00"))/86400000)}
 function stockTotal(p){return (Number(p.opened)||0)+(Number(p.packages)||0)*(Number(p.packageSize)||0)}
+function plateLink(c){
+ const plate=(c.plate||"Saknar reg.nr").trim();
+ return `<button type="button" class="plate-link" onclick="openCar('${c.id}')">${esc(plate)}</button>`;
+}
 
 function showSection(id,button){
  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
@@ -416,8 +443,45 @@ function showDetailTab(id,button){
  if(button)button.classList.add("active");
  if(id==="care")renderCare();
  if(id==="mileageHistory")renderMileageHistory();
+ if(id==="reminder")renderReminders(car());
 }
 
+function dueInfo(date,mileage,current){
+ if(date){
+  const d=daysUntil(date);
+  if(d<0)return["Försenad med "+Math.abs(d)+" dagar","bad"];
+  if(d===0)return["Förfaller idag","bad"];
+  if(d<=30)return["Om "+d+" dagar","warn"];
+ }
+ if(mileage){
+  const left=Number(mileage)-Number(current||0);
+  if(left<=0)return["Miltalet passerat","bad"];
+  if(left<=500)return[number(left)+" mil kvar","warn"];
+ }
+ return["Planerad","good"];
+}
+
+/* Samlar service och besiktning som behöver uppmärksamhet */
+function getMaintenanceIssues(){
+ const issues=[];
+ db.cars.filter(c=>c.status!=="sold").forEach(c=>{
+  normalizeCar(c);
+  const m=c.maintenance||{};
+  if(m.serviceDate){
+   const s=dueInfo(m.serviceDate,null,latestMileage(c));
+   if(s[1]!=="good")issues.push({c,type:"Service – datum",status:s[0],cls:s[1]});
+  }
+  if(m.serviceMileage){
+   const s=dueInfo(null,m.serviceMileage,latestMileage(c));
+   if(s[1]!=="good")issues.push({c,type:"Service – mätarställning",status:s[0],cls:s[1]});
+  }
+  if(m.inspectionDate){
+   const s=dueInfo(m.inspectionDate,null,latestMileage(c));
+   if(s[1]!=="good")issues.push({c,type:"Besiktning",status:s[0],cls:s[1]});
+  }
+ });
+ return issues;
+}
 function maintenanceDueCount(c){
  const m=c.maintenance||{};let n=0;
  if(m.serviceDate&&daysUntil(m.serviceDate)<=30)n++;
@@ -425,12 +489,36 @@ function maintenanceDueCount(c){
  if(m.inspectionDate&&daysUntil(m.inspectionDate)<=30)n++;
  return n;
 }
+function showDueDetails(){
+ const box=el("dueDetails");
+ const opening=box.style.display==="none";
+ box.style.display=opening?"block":"none";
+ if(opening){
+  const issues=getMaintenanceIssues();
+  el("dueDetailsList").innerHTML=issues.length?issues.map(x=>`
+   <div class="due-detail-item">
+    <div class="due-detail-main">
+     <div class="due-detail-title">${esc(x.type)} – ${esc(x.c.make)} ${esc(x.c.model)}</div>
+     <div class="due-detail-sub">${esc(x.status)}</div>
+    </div>
+    <div class="due-detail-actions">
+     <span class="badge ${x.cls}">${x.cls==="bad"?"Förfallen":"Kommande"}</span>
+     ${plateLink(x.c)}
+    </div>
+   </div>`).join(""):'<div class="empty">Inga service- eller besiktningspunkter behöver uppmärksamhet.</div>';
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+}
+function hideDueDetails(){el("dueDetails").style.display="none"}
+
 function reminderStatus(r,c){
- const dateDue=r.date&&r.date<=dateNow(),mileageDue=r.mileage&&latestMileage(c)>=r.mileage;
+ const dateDue=r.date&&r.date<=dateNow();
+ const mileageDue=Number(r.mileage)>0&&latestMileage(c)>=Number(r.mileage);
  const soon=r.date&&r.date>dateNow()&&daysUntil(r.date)<=30;
+ const mileageSoon=Number(r.mileage)>0&&Number(r.mileage)-latestMileage(c)<=500;
  if(r.done)return["Klar","good"];
  if(dateDue||mileageDue)return["Förfallen","bad"];
- if(soon)return["Snart","warn"];
+ if(soon||mileageSoon)return["Snart","warn"];
  return["Planerad","good"];
 }
 
@@ -438,20 +526,55 @@ function updateDashboard(){
  const active=db.cars.filter(c=>c.status!=="sold");
  el("totalCars").textContent=active.length;
  el("totalCosts").textContent=money(db.cars.reduce((s,c)=>s+costs(c),0));
- el("dueCount").textContent=active.reduce((s,c)=>s+maintenanceDueCount(c)+c.reminders.filter(r=>!r.done).length,0);
  el("totalMiles").textContent=number(db.cars.reduce((s,c)=>s+driven(c),0));
  el("carCountLabel").textContent=active.length+" aktiva fordon";
+
+ const issues=getMaintenanceIssues();
+ const overdue=issues.filter(x=>x.cls==="bad").length;
+ const upcoming=issues.filter(x=>x.cls==="warn").length;
+ const stat=el("dueStat");
+ el("dueCount").textContent=issues.length;
+ el("dueStatSub").textContent=overdue?overdue+" förfallna · "+upcoming+" kommande":upcoming?upcoming+" kommande":"Inget att åtgärda";
+ stat.classList.remove("status-red","status-yellow","status-green");
+ el("dueCount").classList.remove("red","yellow","green");
+ if(overdue){stat.classList.add("status-red");el("dueCount").classList.add("red")}
+ else if(upcoming){stat.classList.add("status-yellow");el("dueCount").classList.add("yellow")}
+ else{stat.classList.add("status-green");el("dueCount").classList.add("green")}
+
  const washed=active.filter(c=>c.maintenance?.lastWashed).map(c=>({c,days:Math.max(0,-daysUntil(c.maintenance.lastWashed))})).sort((a,b)=>b.days-a.days);
- el("dashboardCare").innerHTML=!active.length?'<div class="dashboard-empty">Lägg till ett fordon för att börja.</div>':!washed.length?'<div class="dashboard-empty">Ingen tvätt registrerad ännu.</div>':`<div class="dashboard-item"><div><b>${esc(washed[0].c.make)} ${esc(washed[0].c.model)}</b><div class="dashboard-item-sub">Senast tvättad ${esc(washed[0].c.maintenance.lastWashed)}</div></div><span class="badge warn">${washed[0].days} dagar</span></div>`;
+ el("dashboardCare").innerHTML=!active.length?'<div class="dashboard-empty">Lägg till ett fordon för att börja.</div>':!washed.length?'<div class="dashboard-empty">Ingen tvätt registrerad ännu.</div>':`
+ <div class="dashboard-item"><div class="dashboard-item-main"><b>${esc(washed[0].c.make)} ${esc(washed[0].c.model)}</b><div class="dashboard-item-sub">Senast tvättad ${esc(washed[0].c.maintenance.lastWashed)}</div></div><span class="badge warn">${washed[0].days} dagar</span></div>`;
+
  const alerts=[];
- db.inventory.forEach(p=>{if(stockTotal(p)<=Number(p.minimum||0))alerts.push(p.name+" – lågt lager")});
+ db.inventory.forEach(p=>{if(stockTotal(p)<=Number(p.minimum||0))alerts.push({type:"stock",title:p.name+" – lågt lager"})});
  active.forEach(c=>{
   const m=c.maintenance||{};
-  if(m.serviceDate&&daysUntil(m.serviceDate)<=30)alerts.push("Service – "+c.make+" "+c.model);
-  if(m.inspectionDate&&daysUntil(m.inspectionDate)<=30)alerts.push("Besiktning – "+c.make+" "+c.model);
-  c.reminders.filter(r=>!r.done).forEach(r=>{const s=reminderStatus(r,c);if(s[1]!=="good")alerts.push(r.title+" – "+c.make+" "+c.model)});
+  if(m.serviceDate){
+   const s=dueInfo(m.serviceDate,null,latestMileage(c));
+   if(s[1]!=="good")alerts.push({type:"car",title:"Service – "+c.make+" "+c.model,status:s[0],cls:s[1],c});
+  }
+  if(m.serviceMileage){
+   const s=dueInfo(null,m.serviceMileage,latestMileage(c));
+   if(s[1]!=="good")alerts.push({type:"car",title:"Service – "+c.make+" "+c.model,status:s[0],cls:s[1],c});
+  }
+  if(m.inspectionDate){
+   const s=dueInfo(m.inspectionDate,null,latestMileage(c));
+   if(s[1]!=="good")alerts.push({type:"car",title:"Besiktning – "+c.make+" "+c.model,status:s[0],cls:s[1],c});
+  }
+  c.reminders.filter(r=>!r.done).forEach(r=>{
+   const s=reminderStatus(r,c);
+   if(s[1]!=="good")alerts.push({type:"reminder",title:r.title,status:s[0],cls:s[1],c,r});
+  });
  });
- el("dashboardAlerts").innerHTML=alerts.length?alerts.slice(0,7).map(a=>`<div class="dashboard-item">${esc(a)}</div>`).join(""):'<div class="dashboard-empty">Inga aktuella varningar.</div>';
+ el("dashboardAlerts").innerHTML=alerts.length?alerts.slice(0,10).map(a=>`
+  <div class="dashboard-item">
+   <div class="dashboard-item-main">
+    <div class="dashboard-item-title">${esc(a.title)}</div>
+    ${a.status?`<div class="dashboard-item-sub">${esc(a.status)}</div>`:""}
+    ${a.c?`<div class="dashboard-item-sub">${plateLink(a.c)}</div>`:""}
+   </div>
+   ${a.cls?`<span class="badge ${a.cls}">${a.cls==="bad"?"Förfallen":"Snart"}</span>`:""}
+  </div>`).join(""):'<div class="dashboard-empty">Inga aktuella varningar.</div>';
 }
 function carCard(c){
  const m=c.status==="sold"?c.saleMileage:latestMileage(c);
@@ -620,40 +743,72 @@ function deleteRecord(type,recordId){
 
 el("reminderForm").onsubmit=e=>{
  e.preventDefault();const c=car();if(!c)return;
- c.reminders.push({id:id(),title:el("reminderTitle").value.trim(),date:el("reminderDate").value,mileage:Number(el("reminderMileage").value)||0,notes:el("reminderNotes").value,done:false});
- save();e.target.reset();renderAll();openCar(activeId);toast("Påminnelse skapad!");
+ const title=el("reminderTitle").value.trim();
+ if(!title){toast("Ange vad påminnelsen gäller.");return}
+ c.reminders.push({
+  id:id(),title,date:el("reminderDate").value,
+  mileage:el("reminderMileage").value?Number(el("reminderMileage").value):null,
+  notes:el("reminderNotes").value.trim(),done:false
+ });
+ save();e.target.reset();renderAll();openCar(activeId);showDetailTab("reminder",document.querySelector('#detail .nav button[onclick*="reminder"]'));toast("Påminnelse skapad!");
 };
 function renderReminders(c){
- el("reminderList").innerHTML=c.reminders.length?c.reminders.map(r=>{
+ if(!c){el("reminderList").innerHTML='<div class="empty">Välj ett fordon först.</div>';return}
+ normalizeCar(c);
+ const reminders=[...c.reminders].sort((a,b)=>{
+  const sa=reminderStatus(a,c)[1],sb=reminderStatus(b,c)[1];
+  const rank={bad:0,warn:1,good:2};
+  return rank[sa]-rank[sb];
+ });
+ el("reminderList").innerHTML=reminders.length?reminders.map(r=>{
   const [label,cls]=reminderStatus(r,c);
-  return `<div class="record"><div class="record-top"><strong>${esc(r.title)}</strong><span class="badge ${cls}">${label}</span></div><div class="record-details">${r.date?"Datum: "+esc(r.date):""}${r.mileage?" · Miltal: "+number(r.mileage)+" mil":""}<br>${esc(r.notes)}</div><div class="record-actions">${!r.done?`<button onclick="completeReminder('${r.id}')">Markera klar</button>`:""}<button onclick="deleteReminder('${r.id}')">Ta bort</button></div></div>`;
- }).join(""):'<div class="empty">Inga påminnelser.</div>';
+  return `<div class="record"><div class="record-top"><strong>${esc(r.title||"Påminnelse")}</strong><span class="badge ${cls}">${label}</span></div>
+  <div class="record-details">${r.date?"Datum: "+esc(r.date):""}${Number(r.mileage)>0?" · Miltal: "+number(r.mileage)+" mil":""}<br>${esc(r.notes||"")}</div>
+  <div class="record-actions">${!r.done?`<button onclick="completeReminder('${r.id}')">Markera klar</button>`:""}<button onclick="deleteReminder('${r.id}')">Ta bort</button></div></div>`;
+ }).join(""):'<div class="empty">Inga påminnelser registrerade för fordonet.</div>';
 }
-function completeReminder(rid){const r=car().reminders.find(x=>x.id===rid);if(r)r.done=true;save();renderAll();openCar(activeId)}
-function deleteReminder(rid){if(!confirm("Ta bort påminnelsen?"))return;car().reminders=car().reminders.filter(r=>r.id!==rid);save();renderAll();openCar(activeId)}
+function completeReminder(rid){
+ const c=car();if(!c)return;const r=c.reminders.find(x=>x.id===rid);if(r)r.done=true;
+ save();renderAll();openCar(activeId);showDetailTab("reminder",document.querySelector('#detail .nav button[onclick*="reminder"]'));
+}
+function deleteReminder(rid){
+ if(!confirm("Ta bort påminnelsen?"))return;
+ const c=car();if(!c)return;c.reminders=c.reminders.filter(r=>r.id!==rid);
+ save();renderAll();openCar(activeId);showDetailTab("reminder",document.querySelector('#detail .nav button[onclick*="reminder"]'));
+}
 function renderAllReminders(){
- const items=db.cars.flatMap(c=>c.reminders.filter(r=>!r.done).map(r=>({r,c})));
+ const items=db.cars.flatMap(c=>{
+  normalizeCar(c);
+  return c.reminders.filter(r=>!r.done).map(r=>({r,c}));
+ });
+ items.sort((a,b)=>{
+  const ra=reminderStatus(a.r,a.c)[1],rb=reminderStatus(b.r,b.c)[1];
+  const rank={bad:0,warn:1,good:2};
+  return rank[ra]-rank[rb];
+ });
  el("allReminders").innerHTML=items.length?items.map(({r,c})=>{
   const [label,cls]=reminderStatus(r,c);
-  return `<div class="record"><div class="record-top"><strong>${esc(r.title)}</strong><span class="badge ${cls}">${label}</span></div><div class="record-details">${esc(c.make)} ${esc(c.model)} · ${esc(c.plate)}<br>${r.date?"Datum: "+esc(r.date):""} ${r.mileage?"· "+number(r.mileage)+" mil":""}</div><div class="record-actions"><button onclick="openCar('${c.id}');showDetailTab('reminder')">Visa fordon</button><button onclick="markAllDone('${c.id}','${r.id}')">Markera klar</button></div></div>`;
- }).join(""):'<div class="empty">Inga aktiva påminnelser.</div>';
+  return `<div class="record">
+   <div class="record-top"><strong>${esc(r.title||"Påminnelse")}</strong><span class="badge ${cls}">${label}</span></div>
+   <div class="record-details">${esc(c.make)} ${esc(c.model)}<br>${r.date?"Datum: "+esc(r.date):""} ${Number(r.mileage)>0?"· "+number(r.mileage)+" mil":""}<br>${esc(r.notes||"")}</div>
+   <div class="record-actions"><button onclick="openCar('${c.id}');showDetailTab('reminder',document.querySelector('#detail .nav button[onclick*=reminder]'))">Visa fordon ${c.plate?"· "+esc(c.plate):""}</button><button onclick="markAllDone('${c.id}','${r.id}')">Markera klar</button></div>
+  </div>`;
+ }).join(""):'<div class="empty">Inga aktiva påminnelser. Nya påminnelser visas här.</div>';
 }
-function markAllDone(cid,rid){const c=db.cars.find(x=>x.id===cid),r=c?.reminders.find(x=>x.id===rid);if(r)r.done=true;save();renderAll();renderAllReminders()}
+function markAllDone(cid,rid){
+ const c=db.cars.find(x=>x.id===cid),r=c?.reminders.find(x=>x.id===rid);
+ if(r)r.done=true;save();renderAll();renderAllReminders();
+}
 
-function dueInfo(date,mileage,current){
- if(date){const d=daysUntil(date);if(d<0)return["Försenad med "+Math.abs(d)+" dagar","bad"];if(d===0)return["Förfaller idag","bad"];if(d<=30)return["Om "+d+" dagar","warn"]}
- if(mileage){const left=Number(mileage)-Number(current||0);if(left<=0)return["Miltalet passerat","bad"];if(left<=500)return[number(left)+" mil kvar","warn"]}
- return["Planerad","good"];
-}
 function renderCare(){
  const c=car();if(!c)return;const m=c.maintenance;
  el("lastWashed").value=m.lastWashed||"";el("nextServiceDate").value=m.serviceDate||"";el("nextServiceMileage").value=m.serviceMileage||"";el("inspectionDate").value=m.inspectionDate||"";
  el("washStatus").innerHTML=m.lastWashed?`<div class="status-line"><span>Senast tvättad</span><strong>${esc(m.lastWashed)}</strong></div>`:'<div class="empty">Inget tvättdatum registrerat.</div>';
  let h="";
- if(m.serviceDate){const s=dueInfo(m.serviceDate,null,c.mileage);h+=`<div class="status-line"><span>Datum</span><span class="badge ${s[1]}">${s[0]}</span></div>`}
+ if(m.serviceDate){const s=dueInfo(m.serviceDate,null,latestMileage(c));h+=`<div class="status-line"><span>Datum</span><span class="badge ${s[1]}">${s[0]}</span></div>`}
  if(m.serviceMileage){const s=dueInfo(null,m.serviceMileage,latestMileage(c));h+=`<div class="status-line"><span>Mätarställning</span><span class="badge ${s[1]}">${s[0]}</span></div>`}
  el("serviceDueStatus").innerHTML=h||'<div class="empty">Ingen kommande service registrerad.</div>';
- if(m.inspectionDate){const s=dueInfo(m.inspectionDate,null,c.mileage);el("inspectionStatus").innerHTML=`<div class="status-line"><span>${esc(m.inspectionDate)}</span><span class="badge ${s[1]}">${s[0]}</span></div>`}else el("inspectionStatus").innerHTML='<div class="empty">Inget besiktningsdatum registrerat.</div>';
+ if(m.inspectionDate){const s=dueInfo(m.inspectionDate,null,latestMileage(c));el("inspectionStatus").innerHTML=`<div class="status-line"><span>${esc(m.inspectionDate)}</span><span class="badge ${s[1]}">${s[0]}</span></div>`}else el("inspectionStatus").innerHTML='<div class="empty">Inget besiktningsdatum registrerat.</div>';
  el("careSummary").innerHTML=`<div class="record"><b>Senast tvättad</b><div class="record-details">${esc(m.lastWashed||"Ej registrerad")}</div></div><div class="record"><b>Nästa service</b><div class="record-details">${esc(m.serviceDate||"Inget datum")} · ${m.serviceMileage?number(m.serviceMileage)+" mil":"Inget miltal"}</div></div><div class="record"><b>Besiktning</b><div class="record-details">${esc(m.inspectionDate||"Ej registrerad")}</div></div>`;
 }
 el("washForm").onsubmit=e=>{e.preventDefault();car().maintenance.lastWashed=el("lastWashed").value;save();renderCare();renderAll();toast("Tvättdatum sparat!")};
@@ -686,15 +841,21 @@ function renderEconomy(){
 
 function renderInventory(){
  const p=db.inventory||[];
+ const vehicles=db.cars.filter(c=>c.status!=="sold");
+ const vehicleLinks=vehicles.length?vehicles.map(c=>plateLink(c)).join(" "):'<span class="muted">Inga fordon</span>';
  el("stockProductCount").textContent=p.length;
  el("stockOpenedCount").textContent=p.filter(x=>Number(x.opened)>0).length;
  el("stockUnopenedCount").textContent=p.reduce((s,x)=>s+(Number(x.packages)||0),0);
  el("stockLowCount").textContent=p.filter(x=>stockTotal(x)<=Number(x.minimum||0)).length;
  el("stockList").innerHTML=p.length?p.map(x=>{
   const total=stockTotal(x),low=total<=Number(x.minimum||0);
-  return `<div class="stock-card"><div class="row"><div><strong>${esc(x.name)}</strong><div class="small muted">Totalt lager</div><div class="stock-total ${low?"yellow":"green"}">${number(total)} ${esc(x.unit)}</div></div><span class="badge ${low?"warn":"good"}">${low?"Lågt lager":"I lager"}</span></div>
-  <div class="stock-columns"><div><div class="stock-label">Öppnad produkt</div><div class="stock-number">${number(x.opened)} ${esc(x.unit)}</div></div><div><div class="stock-label">Oöppnade produkter</div><div class="stock-number">${number(x.packages)} st</div><div class="small muted">${number(x.packageSize)} ${esc(x.unit)} per förpackning</div></div></div>
-  <div class="small muted" style="margin-top:10px">Varningsnivå: ${number(x.minimum)} ${esc(x.unit)}</div><div class="actions"><button class="btn" onclick="editStock('${x.id}')">Ändra lager</button><button class="btn btn-danger" onclick="deleteStock('${x.id}')">Ta bort</button></div></div>`;
+  return `<div class="stock-card">
+   <div class="row"><div><strong>${esc(x.name)}</strong><div class="small muted">Totalt lager</div><div class="stock-total ${low?"yellow":"green"}">${number(total)} ${esc(x.unit)}</div></div><span class="badge ${low?"warn":"good"}">${low?"Lågt lager":"I lager"}</span></div>
+   <div class="stock-columns"><div><div class="stock-label">Öppnad produkt</div><div class="stock-number">${number(x.opened)} ${esc(x.unit)}</div></div><div><div class="stock-label">Oöppnade produkter</div><div class="stock-number">${number(x.packages)} st</div><div class="small muted">${number(x.packageSize)} ${esc(x.unit)} per förpackning</div></div></div>
+   <div class="small muted" style="margin-top:10px">Varningsnivå: ${number(x.minimum)} ${esc(x.unit)}</div>
+   <div class="small muted" style="margin-top:10px">Gemensamt lager för: <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${vehicleLinks}</div></div>
+   <div class="actions"><button class="btn" onclick="editStock('${x.id}')">Ändra lager</button><button class="btn btn-danger" onclick="deleteStock('${x.id}')">Ta bort</button></div>
+  </div>`;
  }).join(""):'<div class="empty">Inga produkter i lagret.</div>';
  updateDashboard();
 }
