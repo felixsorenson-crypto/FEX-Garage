@@ -4,1313 +4,1666 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Car Garage</title>
+<title>FIRE-kalkylator</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <style>
-:root{
- --bg:#0d131c;--panel:#17212e;--panel2:#202d3c;
- --border:#2c3b4e;--text:#edf3fa;--muted:#91a2b7;
- --green:#35c98b;--yellow:#eab85b;--red:#ef7777;--blue:#699cff;
+:root {
+  --bg:#10151d;
+  --panel:#1b2430;
+  --input:#273342;
+  --text:#edf2f7;
+  --muted:#9baabd;
+  --accent:#62d6a5;
+  --border:#344254;
+  --fire:#e5ad61;
 }
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-header{padding:20px 4%;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-size:23px;font-weight:800;letter-spacing:-1px}
-.logo span{color:var(--green)}
-.header-right{font-size:12px;color:var(--muted)}
-.container{max-width:1450px;margin:auto;padding:25px 3%}
-h2{font-size:18px;margin:0 0 15px}
-h3{font-size:15px;margin:0 0 12px}
-p{line-height:1.5}
-.muted{color:var(--muted)}
-.small{font-size:12px}
-.green{color:var(--green)}
-.yellow{color:var(--yellow)}
-.red{color:var(--red)}
-.blue{color:var(--blue)}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;min-width:0}
-.grid{display:grid;gap:14px}
-.stats{grid-template-columns:repeat(4,1fr);margin:20px 0}
-.stat{background:var(--panel);border:1px solid var(--border);padding:17px;border-radius:11px;min-width:0}
-.stat-label{font-size:12px;color:var(--muted)}
-.stat-value{font-size:25px;font-weight:750;margin-top:8px}
-.nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}
-.nav button,.btn{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:7px;font-size:12px}
-.nav button.active{border-color:var(--green);color:var(--green)}
-.btn-primary{background:var(--green);border-color:var(--green);color:#071810;font-weight:bold}
-.btn-danger{color:var(--red)}
-.btn:hover,.nav button:hover{border-color:var(--green)}
-.section{display:none}
-.section.active{display:block}
-.vehicle-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.vehicle-card{overflow:hidden;padding:0;cursor:pointer;transition:.15s}
-.vehicle-card:hover{border-color:var(--green);transform:translateY(-2px)}
-.vehicle-photo{height:150px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:55px}
-.vehicle-photo img{width:100%;height:100%;object-fit:cover}
-.vehicle-content{padding:15px}
-.vehicle-title{font-size:17px;font-weight:bold}
-.vehicle-meta{font-size:12px;color:var(--muted);margin-top:7px}
-.vehicle-bottom{display:flex;justify-content:space-between;margin-top:15px;font-size:12px}
 
-/* Formulär och datumfält */
-.field{margin-bottom:13px;min-width:0;max-width:100%}
-.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
-.field input,.field select,.field textarea{
- display:block;width:100%;min-width:0;max-width:100%;
- background:var(--panel2);border:1px solid var(--border);
- color:var(--text);padding:11px;border-radius:7px;outline:none;
-}
-.field input[type="date"]{
- width:100%;min-width:0;max-width:100%;
- display:block;box-sizing:border-box;
-}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}
-.field textarea{resize:vertical;min-height:75px}
-.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 13px;min-width:0;max-width:100%}
-.form-grid>.field{min-width:0;max-width:100%}
+* { box-sizing:border-box; }
 
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.two-col{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-.three-col{grid-template-columns:repeat(3,1fr)}
-.record{padding:13px;background:var(--panel2);border-radius:8px;margin-bottom:9px}
-.record-top{display:flex;justify-content:space-between;gap:10px;font-size:13px}
-.record-details{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.6}
-.record-actions{display:flex;gap:12px;margin-top:9px}
-.record-actions button{background:none;border:0;color:var(--muted);font-size:11px;padding:0}
-.record-actions button:hover{color:var(--red)}
-.badge{padding:4px 7px;border-radius:5px;font-size:10px;background:var(--panel);color:var(--muted);white-space:nowrap}
-.badge.good{color:var(--green)}
-.badge.warn{color:var(--yellow)}
-.badge.bad{color:var(--red)}
-.empty{text-align:center;color:var(--muted);padding:22px;font-size:12px}
-.vehicle-detail{display:none}
-.vehicle-detail.active{display:block}
-.detail-hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-.detail-image{width:180px;height:120px;border-radius:9px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:48px;overflow:hidden}
-.detail-image img{width:100%;height:100%;object-fit:cover}
-.progress{height:6px;background:var(--border);border-radius:10px;overflow:hidden;margin-top:9px}
-.progress div{height:100%;background:var(--green)}
-.chart-wrap{height:260px;position:relative}
-table{width:100%;border-collapse:collapse;font-size:12px}
-td,th{text-align:left;padding:11px 8px;border-bottom:1px solid var(--border)}
-th{color:var(--muted);font-weight:normal}
-.stock-card{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:10px}
-.stock-total{font-size:21px;font-weight:bold;margin-top:7px}
-.stock-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.stock-columns>div{background:var(--panel);padding:10px;border-radius:7px}
-.stock-label{font-size:11px;color:var(--muted)}
-.stock-number{font-size:17px;font-weight:bold;margin-top:5px}
-.stock-section-title{font-size:12px;color:var(--muted);margin:15px 0 8px}
-.status-line{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px;background:var(--panel2);border-radius:8px;margin-bottom:8px}
-.dashboard-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px;background:var(--panel2);border-radius:8px;margin-bottom:8px;font-size:12px}
-.dashboard-item:last-child{margin-bottom:0}
-.dashboard-item-main{min-width:0}
-.dashboard-item-title{font-weight:bold;overflow-wrap:anywhere}
-.dashboard-item-sub{color:var(--muted);margin-top:4px;line-height:1.4}
-.dashboard-empty{color:var(--muted);font-size:12px;padding:12px 0}
-footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233b34;color:#b5ffdc;padding:12px 20px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
-#toast.show{opacity:1}
-@media(max-width:850px){
- .vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .stats{grid-template-columns:repeat(2,1fr)}
- .two-col{grid-template-columns:1fr}
+body {
+  margin:0;
+  padding:16px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  font-size:14px;
 }
-@media(max-width:520px){
- .container{padding:15px 11px}
- .vehicle-grid{grid-template-columns:1fr}
- .form-grid{grid-template-columns:minmax(0,1fr)}
- .panel{padding:13px}
- header{padding:16px}
- .stat{padding:12px}
- .stat-value{font-size:21px}
- .nav button{padding:9px}
- .stock-columns{grid-template-columns:1fr 1fr}
- .dashboard-item{align-items:flex-start}
+
+main {
+  max-width:1100px;
+  margin:auto;
+}
+
+h1 {
+  font-size:25px;
+  margin:4px 0 5px;
+}
+
+h2 {
+  font-size:16px;
+  margin:0 0 13px;
+}
+
+.subtitle {
+  color:var(--muted);
+  margin:0 0 18px;
+}
+
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:15px;
+  margin-bottom:13px;
+}
+
+.input-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+
+.field {
+  min-width:0;
+  max-width:100%;
+}
+
+.field label {
+  display:block;
+  color:var(--muted);
+  font-size:12px;
+  margin-bottom:6px;
+  min-height:28px;
+}
+
+.field input {
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  padding:11px 9px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--input);
+  color:var(--text);
+  font-size:15px;
+  font-weight:600;
+}
+
+.field input:focus {
+  outline:2px solid var(--accent);
+}
+
+.field input[type="date"] {
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  display:block;
+}
+
+.unit {
+  color:var(--muted);
+  font-size:11px;
+  margin-top:4px;
+}
+
+.results {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+
+.result {
+  background:var(--input);
+  border-radius:10px;
+  padding:12px;
+  min-width:0;
+  cursor:pointer;
+  border:1px solid transparent;
+  transition:border-color .15s;
+}
+
+.result:hover,
+.scenario:hover {
+  border-color:var(--accent);
+}
+
+.result .label {
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:7px;
+}
+
+.result .value {
+  font-size:clamp(17px,3vw,23px);
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+
+.green { color:var(--accent); }
+
+.small {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
+}
+
+.chart-wrap {
+  height:290px;
+}
+
+table {
+  width:100%;
+  table-layout:fixed;
+  border-collapse:collapse;
+  font-size:12px;
+  line-height:1.2;
+}
+
+th,td {
+  padding:6px 2px;
+  text-align:right;
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
+  overflow:hidden;
+}
+
+th {
+  color:var(--muted);
+  font-weight:700;
+  font-size:11px;
+}
+
+th:first-child,
+td:first-child {
+  text-align:left;
+}
+
+.table-wrap {
+  width:100%;
+  overflow:hidden;
+}
+
+.scenarios {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,1fr);
+  gap:8px;
+}
+
+.scenario {
+  background:var(--input);
+  border-radius:9px;
+  padding:11px;
+  cursor:pointer;
+  border:1px solid transparent;
+  min-width:0;
+}
+
+.scenario strong {
+  display:block;
+  font-size:16px;
+  margin:7px 0;
+  overflow-wrap:anywhere;
+}
+
+.scenario .small {
+  font-size:11px;
+}
+
+button {
+  background:var(--accent);
+  color:#102019;
+  border:0;
+  border-radius:8px;
+  padding:9px 13px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+button:active {
+  transform:scale(.98);
+}
+
+.secondary-button {
+  background:var(--input);
+  color:var(--text);
+  border:1px solid var(--border);
+}
+
+.delete-button {
+  background:transparent;
+  color:#ff8888;
+  border:1px solid var(--border);
+  padding:5px 8px;
+  font-size:11px;
+}
+
+.reset-wrap {
+  display:flex;
+  justify-content:center;
+  margin-top:15px;
+}
+
+.footer {
+  color:var(--muted);
+  font-size:11px;
+  margin:12px 2px;
+}
+
+.info-box {
+  display:none;
+  background:#202e3d;
+  border:1px solid var(--accent);
+  border-radius:10px;
+  padding:14px;
+  margin-top:12px;
+  line-height:1.6;
+}
+
+.info-box.visible {
+  display:block;
+}
+
+.info-box strong {
+  color:var(--accent);
+}
+
+.info-box .close-info {
+  float:right;
+  background:transparent;
+  color:var(--muted);
+  padding:0 4px;
+  font-size:18px;
+}
+
+.fire-row {
+  background:rgba(229,173,97,0.13);
+  color:var(--fire);
+  font-weight:700;
+}
+
+.fire-row td {
+  border-bottom-color:var(--fire);
+}
+
+/* Körjournal */
+.mileage-summary {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  margin:14px 0;
+}
+
+.mileage-stat {
+  background:var(--input);
+  border-radius:9px;
+  padding:12px;
+  min-width:0;
+}
+
+.mileage-stat .stat-label {
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:6px;
+}
+
+.mileage-stat .stat-value {
+  font-size:clamp(16px,3vw,22px);
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+
+.mileage-form {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  align-items:end;
+  margin-top:14px;
+}
+
+.mileage-form .field {
+  min-width:0;
+  width:100%;
+}
+
+.mileage-form button {
+  width:100%;
+  min-height:42px;
+}
+
+.mileage-log {
+  margin-top:18px;
+}
+
+.mileage-log table th,
+.mileage-log table td {
+  text-align:left;
+  padding:9px 5px;
+}
+
+.mileage-log table th:last-child,
+.mileage-log table td:last-child {
+  text-align:right;
+}
+
+.empty-log {
+  color:var(--muted);
+  font-size:12px;
+  padding:12px 0;
+}
+
+@media(max-width:650px) {
+  body { padding:10px; }
+
+  .input-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+
+  .results {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .scenario {
+    padding:9px 7px;
+  }
+
+  .scenario strong {
+    font-size:14px;
+  }
+
+  .scenario .small {
+    font-size:10px;
+  }
+
+  .chart-wrap {
+    height:240px;
+  }
+
+  table {
+    font-size:11px;
+    line-height:1.2;
+  }
+
+  th {
+    font-size:10px;
+  }
+
+  th,td {
+    padding:6px 1px;
+    letter-spacing:-0.25px;
+  }
+
+  .mileage-summary {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .mileage-form {
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+
+  .mileage-form button {
+    grid-column:1 / -1;
+  }
+
+  .mileage-log table {
+    font-size:11px;
+  }
 }
 </style>
 </head>
+
 <body>
+<main>
 
-<header>
- <div class="logo">CAR<span>GARAGE</span></div>
- <div class="header-right" id="saveStatus">● Sparas lokalt</div>
-</header>
+  <h1>FIRE-kalkylator</h1>
+  <p class="subtitle">Räkna på vägen till ekonomisk frihet.</p>
 
-<div class="container">
+  <section class="panel">
+    <h2>Dina förutsättningar</h2>
 
- <div class="row">
-  <div>
-   <h2>Mitt bilgarage</h2>
-   <div class="small muted">Alla dina fordon samlade på ett ställe.</div>
-  </div>
-  <button class="btn btn-primary" onclick="showSection('add')">+ Lägg till fordon</button>
- </div>
-
- <div class="grid stats">
-  <div class="stat">
-   <div class="stat-label">Antal fordon</div>
-   <div class="stat-value" id="totalCars">0</div>
-  </div>
-  <div class="stat">
-   <div class="stat-label">Totala kostnader</div>
-   <div class="stat-value red" id="totalCosts">0 kr</div>
-  </div>
-  <div class="stat">
-   <div class="stat-label">Service / besiktning</div>
-   <div class="stat-value yellow" id="dueCount">0</div>
-  </div>
-  <div class="stat">
-   <div class="stat-label">Totalt körda mil</div>
-   <div class="stat-value blue" id="totalMiles">0</div>
-  </div>
- </div>
-
- <!-- NY DASHBOARDÖVERSIKT -->
- <div class="grid two-col" style="margin:20px 0">
-  <div class="panel">
-   <h3>Skötselöversikt</h3>
-   <div id="dashboardCare"></div>
-  </div>
-  <div class="panel">
-   <h3>Lager och varningar</h3>
-   <div id="dashboardAlerts"></div>
-  </div>
- </div>
-
- <div class="nav">
-  <button class="active" onclick="showSection('garage',this)">Garage</button>
-  <button onclick="showSection('add',this)">Lägg till fordon</button>
-  <button onclick="showSection('inventory',this)">Lager</button>
-  <button onclick="showSection('reminders',this)">Påminnelser</button>
-  <button onclick="showSection('economy',this)">Ekonomi</button>
-  <button onclick="showSection('backup',this)">Inställningar</button>
- </div>
-
- <section id="garage" class="section active">
-  <div class="row" style="margin-bottom:15px">
-   <h2>Dina fordon</h2>
-   <span class="small muted" id="carCountLabel">0 fordon</span>
-  </div>
-  <div id="vehicleGrid" class="grid vehicle-grid"></div>
- </section>
-
- <section id="add" class="section">
-  <div class="panel" style="max-width:750px;margin:auto">
-   <h2>Lägg till fordon</h2>
-   <form id="carForm">
-    <div class="form-grid">
-     <div class="field"><label>Märke *</label><input id="make" required placeholder="Ex. Volvo"></div>
-     <div class="field"><label>Modell *</label><input id="model" required placeholder="Ex. V60"></div>
-     <div class="field"><label>Årsmodell</label><input id="year" type="number" min="1900" max="2100" placeholder="2022"></div>
-     <div class="field"><label>Registreringsnummer</label><input id="plate" placeholder="ABC123"></div>
-     <div class="field">
-      <label>Drivmedel</label>
-      <select id="fuelType">
-       <option value="Bensin">Bensin</option><option value="Diesel">Diesel</option>
-       <option value="El">El</option><option value="Hybrid">Hybrid</option>
-       <option value="Laddhybrid">Laddhybrid</option><option value="Gas">Gas</option>
-      </select>
-     </div>
-     <div class="field">
-      <label>Växellåda</label>
-      <select id="transmission"><option>Automat</option><option>Manuell</option><option>Direktdrift</option></select>
-     </div>
-     <div class="field"><label>Mätarställning (mil)</label><input id="mileage" type="number" min="0" value="0"></div>
-     <div class="field"><label>Inköpspris (kr)</label><input id="purchasePrice" type="number" min="0" placeholder="0"></div>
-     <div class="field"><label>Inköpsdatum</label><input id="purchaseDate" type="date"></div>
-     <div class="field"><label>Färg</label><input id="color" placeholder="Svart"></div>
-    </div>
-    <div class="field"><label>Bild på fordonet</label><input id="carImage" type="file" accept="image/*"></div>
-    <div class="field"><label>Anteckningar</label><textarea id="carNotes" placeholder="Övrig information..."></textarea></div>
-    <div class="actions">
-     <button class="btn btn-primary" type="submit">Spara fordon</button>
-     <button class="btn" type="button" onclick="showSection('garage')">Avbryt</button>
-    </div>
-   </form>
-  </div>
- </section>
-
- <!-- GEMENSAMT LAGER -->
- <section id="inventory" class="section">
-  <div class="row" style="margin-bottom:15px">
-   <div>
-    <h2>Gemensamt lager</h2>
-    <div class="small muted">Lagerhållning som gäller alla dina fordon.</div>
-   </div>
-  </div>
-
-  <div class="grid stats">
-   <div class="stat">
-    <div class="stat-label">Antal produkter</div>
-    <div class="stat-value" id="stockProductCount">0</div>
-   </div>
-   <div class="stat">
-    <div class="stat-label">Öppnade produkter</div>
-    <div class="stat-value blue" id="stockOpenedCount">0</div>
-   </div>
-   <div class="stat">
-    <div class="stat-label">Oöppnade förpackningar</div>
-    <div class="stat-value green" id="stockUnopenedCount">0</div>
-   </div>
-   <div class="stat">
-    <div class="stat-label">Produkter med lågt lager</div>
-    <div class="stat-value yellow" id="stockLowCount">0</div>
-   </div>
-  </div>
-
-  <div class="grid two-col">
-   <div class="panel">
-    <h3>Lägg till produkt</h3>
-    <form id="stockForm">
-     <div class="field">
-      <label>Produktnamn *</label>
-      <input id="stockName" required placeholder="Ex. Spolarvätska">
-     </div>
-     <div class="form-grid">
+    <div class="input-grid">
       <div class="field">
-       <label>Enhet</label>
-       <select id="stockUnit"><option value="liter">Liter</option><option value="st">Styck</option><option value="kg">Kg</option></select>
+        <label for="capital">Startkapital</label>
+        <input id="capital" class="money" inputmode="numeric" value="1000000">
+        <div class="unit">kr</div>
       </div>
+
       <div class="field">
-       <label>Öppnad mängd</label>
-       <input id="stockOpened" type="number" min="0" step="0.1" value="0">
+        <label for="saving">Månadssparande</label>
+        <input id="saving" class="money" inputmode="numeric" value="5000">
+        <div class="unit">kr/mån</div>
       </div>
+
       <div class="field">
-       <label>Antal oöppnade förpackningar</label>
-       <input id="stockPackages" type="number" min="0" step="1" value="0">
+        <label for="income">Önskad månadsinkomst</label>
+        <input id="income" class="money" inputmode="numeric" value="25000">
+        <div class="unit">kr/mån i dagens penningvärde</div>
       </div>
+
       <div class="field">
-       <label>Mängd per förpackning</label>
-       <input id="stockPackageSize" type="number" min="0" step="0.1" value="5">
+        <label for="return">Årlig avkastning</label>
+        <input id="return" type="number" step="0.1" value="7">
+        <div class="unit">Procent per år</div>
       </div>
-     </div>
-     <div class="field">
-      <label>Varningsnivå (totalt)</label>
-      <input id="stockMinimum" type="number" min="0" step="0.1" value="2">
-     </div>
-     <button class="btn btn-primary" type="submit">Lägg till produkt</button>
-    </form>
-   </div>
 
-   <div class="panel">
-    <h3>Så fungerar lagret</h3>
-    <div class="record">
-     <div class="record-top"><strong>Öppnade produkter</strong><span class="badge blue">Påbörjade</span></div>
-     <div class="record-details">Här registrerar du hur mycket som finns kvar i en redan öppnad förpackning.</div>
-    </div>
-    <div class="record">
-     <div class="record-top"><strong>Oöppnade produkter</strong><span class="badge good">Förpackningar</span></div>
-     <div class="record-details">Ange antal hela förpackningar och hur mycket varje förpackning innehåller.</div>
-    </div>
-    <div class="record">
-     <div class="record-top"><strong>Totalt lager</strong></div>
-     <div class="record-details">Systemet räknar automatiskt ihop öppnad mängd och innehållet i alla oöppnade förpackningar.</div>
-    </div>
-   </div>
-  </div>
-
-  <div class="panel" style="margin-top:14px">
-   <h3>Dina produkter</h3>
-   <div id="stockList"></div>
-  </div>
- </section>
-
- <!-- FORDONSPROFIL -->
- <section id="detail" class="section">
-  <div class="row" style="margin-bottom:16px">
-   <button class="btn" onclick="showSection('garage')">← Tillbaka till garage</button>
-   <button class="btn btn-danger" onclick="deleteCar()">Ta bort fordon</button>
-  </div>
-
-  <div class="panel">
-   <div class="detail-hero">
-    <div class="detail-image" id="detailImage">🚗</div>
-    <div>
-     <div class="small muted" id="detailPlate">FORDON</div>
-     <h2 id="detailName" style="font-size:25px;margin:8px 0"></h2>
-     <div class="muted small" id="detailMeta"></div>
-     <div style="margin-top:12px"><span class="badge good" id="detailFuel"></span></div>
-    </div>
-   </div>
-   <div class="grid stats" style="margin-bottom:0">
-    <div class="stat"><div class="stat-label">Mätarställning</div><div class="stat-value" id="detailMileage">0</div><div class="small muted">mil</div></div>
-    <div class="stat"><div class="stat-label">Inköpspris</div><div class="stat-value" id="detailPurchase">0 kr</div></div>
-    <div class="stat"><div class="stat-label">Registrerade kostnader</div><div class="stat-value red" id="detailCosts">0 kr</div></div>
-    <div class="stat"><div class="stat-label">Kostnad per mil</div><div class="stat-value yellow" id="detailPerMile">–</div></div>
-   </div>
-  </div>
-
-  <div class="nav">
-   <button class="active" onclick="showDetailTab('overview',this)">Översikt</button>
-   <button onclick="showDetailTab('care',this)">Skötsel</button>
-   <button onclick="showDetailTab('service',this)">Service</button>
-   <button onclick="showDetailTab('fuel',this)">Bränsle / laddning</button>
-   <button onclick="showDetailTab('expenses',this)">Kostnader</button>
-   <button onclick="showDetailTab('reminder',this)">Påminnelser</button>
-   <button onclick="showDetailTab('edit',this)">Redigera</button>
-  </div>
-
-  <div id="overview" class="detail-tab">
-   <div class="grid two-col">
-    <div class="panel"><h3>Senaste händelser</h3><div id="recentEvents"></div></div>
-    <div class="panel"><h3>Fordonets information</h3><div id="vehicleInfo" class="small muted"></div></div>
-   </div>
-  </div>
-
-  <!-- SKÖTSEL -->
-  <div id="care" class="detail-tab" style="display:none">
-   <div class="grid two-col">
-    <div class="panel">
-     <h3>Tvätt</h3>
-     <form id="washForm">
       <div class="field">
-       <label>Senast tvättad</label>
-       <input id="lastWashed" type="date">
+        <label for="inflation">Inflation</label>
+        <input id="inflation" type="number" step="0.1" value="2">
+        <div class="unit">Procent per år</div>
       </div>
-      <button class="btn btn-primary">Spara tvättdatum</button>
-     </form>
-     <div id="washStatus" style="margin-top:14px"></div>
-    </div>
 
-    <div class="panel">
-     <h3>Serviceintervall</h3>
-     <form id="maintenanceServiceForm">
       <div class="field">
-       <label>Nästa service – datum</label>
-       <input id="nextServiceDate" type="date">
+        <label for="withdrawal">Uttagsnivå</label>
+        <input id="withdrawal" type="number" step="0.1" value="4">
+        <div class="unit">Procent per år</div>
       </div>
+
       <div class="field">
-       <label>Nästa service – mätarställning (mil)</label>
-       <input id="nextServiceMileage" type="number" min="0" placeholder="Ex. 15000">
+        <label for="age">Nuvarande ålder</label>
+        <input id="age" type="number" min="0" max="120" value="30">
+        <div class="unit">År</div>
       </div>
-      <button class="btn btn-primary">Spara serviceplan</button>
-     </form>
-     <div id="serviceDueStatus" style="margin-top:14px"></div>
-    </div>
 
-    <div class="panel">
-     <h3>Besiktning</h3>
-     <form id="inspectionForm">
       <div class="field">
-       <label>Nästa besiktning senast</label>
-       <input id="inspectionDate" type="date">
+        <label for="targetAge">Målålder</label>
+        <input id="targetAge" type="number" min="0" max="120" value="40">
+        <div class="unit">Ålder då du vill vara FIRE</div>
       </div>
-      <button class="btn btn-primary">Spara besiktningsdatum</button>
-     </form>
-     <div id="inspectionStatus" style="margin-top:14px"></div>
     </div>
 
-    <div class="panel">
-     <h3>Sammanfattning</h3>
-     <div id="careSummary"></div>
+    <div class="reset-wrap">
+      <button id="reset" type="button">Återställ standardvärden</button>
     </div>
-   </div>
-  </div>
+  </section>
 
-  <div id="service" class="detail-tab" style="display:none">
-   <div class="grid two-col">
-    <div class="panel">
-     <h3>Registrera service / reparation</h3>
-     <form id="serviceForm">
+  <!-- Körjournal -->
+  <section class="panel">
+    <h2>Körjournal</h2>
+    <p class="small">
+      Registrera mätarställningen vid inköp och följ sedan bilens körsträcka över tid.
+      Alla värden anges i mil.
+    </p>
+
+    <div class="field">
+      <label for="purchaseDate">Inköpsdatum</label>
+      <input id="purchaseDate" type="date">
+    </div>
+
+    <div class="field" style="margin-top:12px">
+      <label for="purchaseMileage">Mätarställning vid inköp</label>
+      <input id="purchaseMileage" type="number" min="0" step="1" placeholder="Exempelvis 12 500">
+      <div class="unit">Mil</div>
+    </div>
+
+    <div class="reset-wrap">
+      <button id="savePurchase" type="button">Spara inköpsuppgifter</button>
+    </div>
+
+    <div class="mileage-summary">
+      <div class="mileage-stat">
+        <div class="stat-label">Mätarställning vid inköp</div>
+        <div class="stat-value" id="purchaseDisplay">–</div>
+      </div>
+
+      <div class="mileage-stat">
+        <div class="stat-label">Senaste mätarställning</div>
+        <div class="stat-value" id="latestDisplay">–</div>
+      </div>
+
+      <div class="mileage-stat">
+        <div class="stat-label">Körda mil sedan inköp</div>
+        <div class="stat-value green" id="drivenDisplay">–</div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px">Ny mätarställning</h2>
+
+    <div class="mileage-form">
       <div class="field">
-       <label>Typ av arbete</label>
-       <select id="serviceType">
-        <option>Service</option><option>Oljebyte</option><option>Bromsar</option>
-        <option>Däckbyte</option><option>Besiktning</option><option>Reparation</option>
-        <option>Batteri</option><option>Filter</option><option>Annat</option>
-       </select>
+        <label for="readingDate">Datum för avläsning</label>
+        <input id="readingDate" type="date">
       </div>
-      <div class="form-grid">
-       <div class="field"><label>Datum</label><input id="serviceDate" type="date" required></div>
-       <div class="field"><label>Mätarställning (mil)</label><input id="serviceMileage" type="number" min="0" required></div>
-       <div class="field"><label>Kostnad (kr)</label><input id="serviceCost" type="number" min="0" value="0"></div>
-       <div class="field"><label>Verkstad</label><input id="serviceShop" placeholder="Verkstad"></div>
-      </div>
-      <div class="field"><label>Beskrivning</label><textarea id="serviceNotes" placeholder="Vad gjordes?"></textarea></div>
-      <button class="btn btn-primary">Spara service</button>
-     </form>
-    </div>
-    <div class="panel"><h3>Servicehistorik</h3><div id="serviceList"></div></div>
-   </div>
-  </div>
 
-  <div id="fuel" class="detail-tab" style="display:none">
-   <div class="grid two-col">
-    <div class="panel">
-     <h3>Registrera tankning / laddning</h3>
-     <form id="fuelForm">
       <div class="field">
-       <label>Typ</label>
-       <select id="fuelCategory">
-        <option>Tankning</option><option>Hemmaladdning</option>
-        <option>Publik laddning</option><option>Övrig laddning</option>
-       </select>
+        <label for="readingMileage">Mätarställning</label>
+        <input id="readingMileage" type="number" min="0" step="1" placeholder="Exempelvis 13 200">
+        <div class="unit">Mil</div>
       </div>
-      <div class="form-grid">
-       <div class="field"><label>Datum</label><input id="fuelDate" type="date" required></div>
-       <div class="field"><label>Mätarställning (mil)</label><input id="fuelMileage" type="number" min="0" required></div>
-       <div class="field"><label>Liter eller kWh</label><input id="fuelAmount" type="number" min="0" step="0.01" required></div>
-       <div class="field"><label>Total kostnad (kr)</label><input id="fuelCost" type="number" min="0" step="0.01" required></div>
-      </div>
-      <div class="field"><label>Pris per liter / kWh</label><input id="fuelPrice" type="number" min="0" step="0.01"></div>
-      <button class="btn btn-primary">Spara tankning/laddning</button>
-     </form>
+
+      <button id="addReading" type="button">Registrera avläsning</button>
     </div>
-    <div class="panel"><h3>Historik</h3><div id="fuelList"></div></div>
-   </div>
-  </div>
 
-  <div id="expenses" class="detail-tab" style="display:none">
-   <div class="grid two-col">
-    <div class="panel">
-     <h3>Registrera kostnad</h3>
-     <form id="expenseForm">
-      <div class="field">
-       <label>Kategori</label>
-       <select id="expenseType">
-        <option>Försäkring</option><option>Fordonsskatt</option><option>Parkering</option>
-        <option>Trängselskatt</option><option>Reparation</option><option>Däck</option>
-        <option>Besiktning</option><option>Tvätt</option><option>Lån / ränta</option><option>Övrigt</option>
-       </select>
-      </div>
-      <div class="form-grid">
-       <div class="field"><label>Datum</label><input id="expenseDate" type="date" required></div>
-       <div class="field"><label>Belopp (kr)</label><input id="expenseAmount" type="number" min="0" step="0.01" required></div>
-      </div>
-      <div class="field"><label>Beskrivning</label><input id="expenseNotes" placeholder="Beskriv kostnaden"></div>
-      <button class="btn btn-primary">Spara kostnad</button>
-     </form>
+    <div class="mileage-log">
+      <h2>Historik</h2>
+      <div id="mileageHistory"></div>
     </div>
-    <div class="panel"><h3>Kostnadshistorik</h3><div id="expenseList"></div></div>
-   </div>
-  </div>
+  </section>
 
-  <div id="reminder" class="detail-tab" style="display:none">
-   <div class="grid two-col">
-    <div class="panel">
-     <h3>Ny påminnelse</h3>
-     <form id="reminderForm">
-      <div class="field"><label>Vad ska göras?</label><input id="reminderTitle" required placeholder="Ex. Oljebyte"></div>
-      <div class="form-grid">
-       <div class="field"><label>Datum</label><input id="reminderDate" type="date"></div>
-       <div class="field"><label>Mätarställning (mil)</label><input id="reminderMileage" type="number" min="0"></div>
+  <section class="panel">
+    <h2>Resultat</h2>
+
+    <div class="results">
+      <div class="result" data-info="fireYears">
+        <div class="label">FIRE om</div>
+        <div class="value green" id="fireYears">–</div>
       </div>
-      <div class="field"><label>Anteckning</label><input id="reminderNotes"></div>
-      <button class="btn btn-primary">Skapa påminnelse</button>
-     </form>
+
+      <div class="result" data-info="fireAge">
+        <div class="label">Ålder vid FIRE</div>
+        <div class="value" id="fireAge">–</div>
+      </div>
+
+      <div class="result" data-info="fireCapital">
+        <div class="label">Kapital vid FIRE</div>
+        <div class="value" id="fireCapital">–</div>
+      </div>
+
+      <div class="result" data-info="targetCapital">
+        <div class="label">FIRE-mål i dagens pengar</div>
+        <div class="value" id="targetCapital">–</div>
+      </div>
+
+      <div class="result" data-info="monthlyWithdrawal">
+        <div class="label">Månadsuttag vid FIRE</div>
+        <div class="value" id="monthlyWithdrawal">–</div>
+      </div>
+
+      <div class="result" data-info="capitalAtTarget">
+        <div class="label">Kapital vid målåldern</div>
+        <div class="value" id="capitalAtTarget">–</div>
+      </div>
     </div>
-    <div class="panel"><h3>Fordonets påminnelser</h3><div id="reminderList"></div></div>
-   </div>
-  </div>
 
-  <div id="edit" class="detail-tab" style="display:none">
-   <div class="panel" style="max-width:700px">
-    <h3>Redigera fordonsuppgifter</h3>
-    <form id="editForm">
-     <div class="form-grid">
-      <div class="field"><label>Märke</label><input id="editMake" required></div>
-      <div class="field"><label>Modell</label><input id="editModel" required></div>
-      <div class="field"><label>Årsmodell</label><input id="editYear" type="number"></div>
-      <div class="field"><label>Registreringsnummer</label><input id="editPlate"></div>
-      <div class="field"><label>Mätarställning (mil)</label><input id="editMileage" type="number" min="0"></div>
-      <div class="field"><label>Färg</label><input id="editColor"></div>
-     </div>
-     <div class="field"><label>Anteckningar</label><textarea id="editNotes"></textarea></div>
-     <button class="btn btn-primary">Spara ändringar</button>
-    </form>
-   </div>
-  </div>
- </section>
+    <div class="info-box" id="resultInfo">
+      <button class="close-info" onclick="closeInfo('resultInfo')" type="button">×</button>
+      <strong id="infoTitle"></strong>
+      <p id="infoText" style="margin-bottom:0"></p>
+    </div>
 
- <section id="reminders" class="section">
-  <div class="panel">
-   <h2>Alla påminnelser</h2>
-   <div class="small muted" style="margin-bottom:15px">Samlad översikt över alla dina fordon.</div>
-   <div id="allReminders"></div>
-  </div>
- </section>
+    <p class="small" id="status" style="margin-bottom:0"></p>
+  </section>
 
- <section id="economy" class="section">
-  <div class="grid two-col">
-   <div class="panel">
-    <h2>Ekonomisk översikt</h2>
-    <div class="small muted">Registrerade driftskostnader och servicekostnader. Inköpspris räknas inte in.</div>
-    <div class="chart-wrap" style="margin-top:20px"><canvas id="costChart"></canvas></div>
-   </div>
-   <div class="panel"><h2>Kostnader per fordon</h2><div id="economyList"></div></div>
-  </div>
- </section>
+  <section class="panel">
+    <h2>Kapitalutveckling</h2>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+    <p class="small">
+      Den lodräta markeringen visar när kapitalet först når FIRE-målet.
+    </p>
+  </section>
 
- <section id="backup" class="section">
-  <div class="panel">
-   <h2>Säkerhetskopiering</h2>
-   <p class="small muted">Alla fordon, servicehistorik, kostnader, lager och påminnelser sparas lokalt i din webbläsare.</p>
-   <div class="actions">
-    <button class="btn btn-primary" onclick="exportData()">Exportera säkerhetskopia</button>
-    <button class="btn" onclick="document.getElementById('importFile').click()">Importera säkerhetskopia</button>
-    <input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)">
-    <button class="btn btn-danger" onclick="clearAll()">Radera all data</button>
-   </div>
-   <hr style="border-color:var(--border);margin:22px 0">
-   <h3>Om Car Garage</h3>
-   <p class="small muted">Version 2.1 · Personligt fordonsregister</p>
-  </div>
- </section>
+  <section class="panel">
+    <h2>Olika scenarier</h2>
 
-</div>
+    <div class="scenarios">
+      <div class="scenario" data-scenario="low">
+        <span class="small">Lägre avkastning</span>
+        <strong id="lowScenario">–</strong>
+        <span class="small" id="lowRate">–</span>
+      </div>
 
-<footer>CAR GARAGE · YOUR VEHICLES, YOUR HISTORY</footer>
-<div id="toast"></div>
+      <div class="scenario" data-scenario="base">
+        <span class="small">Nuvarande avkastning</span>
+        <strong id="baseScenario">–</strong>
+        <span class="small" id="baseRate">–</span>
+      </div>
+
+      <div class="scenario" data-scenario="high">
+        <span class="small">Högre avkastning</span>
+        <strong id="highScenario">–</strong>
+        <span class="small" id="highRate">–</span>
+      </div>
+
+      <div class="scenario" data-scenario="save1">
+        <span class="small">1 000 kr extra/mån</span>
+        <strong id="save1Scenario">–</strong>
+        <span class="small">Ökat sparande</span>
+      </div>
+
+      <div class="scenario" data-scenario="save25">
+        <span class="small">2 500 kr extra/mån</span>
+        <strong id="save25Scenario">–</strong>
+        <span class="small">Ökat sparande</span>
+      </div>
+
+      <div class="scenario" data-scenario="save5">
+        <span class="small">5 000 kr extra/mån</span>
+        <strong id="save5Scenario">–</strong>
+        <span class="small">Ökat sparande</span>
+      </div>
+    </div>
+
+    <div class="info-box" id="scenarioInfo">
+      <button class="close-info" onclick="closeInfo('scenarioInfo')" type="button">×</button>
+      <strong id="scenarioTitle"></strong>
+      <p id="scenarioText" style="margin-bottom:0"></p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Årsvis utveckling</h2>
+
+    <div class="table-wrap">
+      <table>
+        <colgroup>
+          <col style="width:11%">
+          <col style="width:7%">
+          <col style="width:17%">
+          <col style="width:17%">
+          <col style="width:24%">
+          <col style="width:24%">
+        </colgroup>
+
+        <thead>
+          <tr>
+            <th>Ålder</th>
+            <th>År</th>
+            <th>Kap.</th>
+            <th>Mål</th>
+            <th>Uttag/mån</th>
+            <th>Idag/mån</th>
+          </tr>
+        </thead>
+
+        <tbody id="yearTable"></tbody>
+      </table>
+    </div>
+
+    <p class="small">
+      Kap. och mål visas i miljoner kronor (M).
+      Uttag/mån är det nominella månadsuttaget i tusental kronor (t).
+      Idag/mån visar samma uttag omräknat till dagens penningvärde.
+      Den markerade raden visar när du når FIRE.
+    </p>
+  </section>
+
+  <p class="footer">
+    Beräkningen är en förenklad simulering med månatligt sparande och ränta på ränta.
+    Skatt, avgifter, pension och variationer i börsavkastning ingår inte.
+    Diagrammet kräver internetanslutning.
+  </p>
+
+</main>
 
 <script>
-const KEY="carGarage_v1";
-let db=load();
-let activeId=null;
-let chart=null;
-let imageData="";
+const defaults = {
+  capital: "1500000",
+  saving: "15000",
+  income: "25000",
+  return: "7",
+  inflation: "2",
+  withdrawal: "4",
+  age: "30",
+  targetAge: "40"
+};
 
-function defaultInventory(){
- return [
-  {id:id(),name:"AdBlue",unit:"liter",opened:0,packages:0,packageSize:10,minimum:5},
-  {id:id(),name:"Motorolja",unit:"liter",opened:0,packages:0,packageSize:5,minimum:2},
-  {id:id(),name:"Spolarvätska",unit:"liter",opened:0,packages:0,packageSize:4,minimum:2}
- ];
+const ids = Object.keys(defaults);
+const storageKey = "fireCalculatorSettingsV2";
+const mileageStorageKey = "fireCalculatorMileageV1";
+
+let mileageData = {
+  purchaseDate: "",
+  purchaseMileage: "",
+  readings: []
+};
+
+function parseMoney(value) {
+  return Number(String(value).replace(/[^\d-]/g, "")) || 0;
 }
 
-function load(){
- try{
-  const data=JSON.parse(localStorage.getItem(KEY))||{cars:[]};
-  if(!Array.isArray(data.cars))data.cars=[];
-  if(!Array.isArray(data.inventory))data.inventory=defaultInventory();
-  data.cars.forEach(normalizeCar);
-  return data;
- }catch(e){
-  return {cars:[],inventory:defaultInventory()};
- }
+function formatNumber(value, decimals = 0) {
+  if (!Number.isFinite(value)) return "–";
+
+  return new Intl.NumberFormat("sv-SE", {
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals
+  }).format(value);
 }
 
-function normalizeCar(c){
- if(!Array.isArray(c.services))c.services=[];
- if(!Array.isArray(c.fuels))c.fuels=[];
- if(!Array.isArray(c.expenses))c.expenses=[];
- if(!Array.isArray(c.reminders))c.reminders=[];
- if(!c.maintenance)c.maintenance={};
+function money(value) {
+  return formatNumber(Math.round(value)) + " kr";
 }
 
-function save(){
- try{
-  localStorage.setItem(KEY,JSON.stringify(db));
-  el("saveStatus").textContent="● Sparat lokalt";
- }catch(e){
-  el("saveStatus").textContent="⚠ Lagringsutrymme fullt";
-  toast("Lagringsutrymmet är fullt. Exportera din data.");
- }
-}
+function loadSettings() {
+  let saved = {};
 
-function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function money(n){return (Number(n)||0).toLocaleString("sv-SE",{maximumFractionDigits:0})+" kr"}
-function number(n){return (Number(n)||0).toLocaleString("sv-SE",{maximumFractionDigits:1})}
-function dateNow(){return new Date().toISOString().slice(0,10)}
-function car(){return db.cars.find(c=>c.id===activeId)}
-function sum(arr){return arr.reduce((s,x)=>s+(Number(x.cost??x.amount)||0),0)}
-function costs(c){return sum(c.services)+sum(c.expenses)+sum(c.fuels)}
-function esc(s){return String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]))}
-function el(idValue){return document.getElementById(idValue)}
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+  } catch (e) {}
 
-function toast(msg){
- const node=el("toast");
- node.textContent=msg;node.classList.add("show");
- clearTimeout(window.toastTimer);
- window.toastTimer=setTimeout(()=>node.classList.remove("show"),2500);
-}
-
-function showSection(sectionId,button){
- document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
- el(sectionId).classList.add("active");
- document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
- if(button)button.classList.add("active");
- if(sectionId==="economy")renderEconomy();
- if(sectionId==="reminders")renderAllReminders();
- if(sectionId==="inventory")renderInventory();
- window.scrollTo({top:0,behavior:"smooth"});
-}
-
-function showDetailTab(tabId,button){
- document.querySelectorAll(".detail-tab").forEach(s=>s.style.display="none");
- el(tabId).style.display="block";
- document.querySelectorAll("#detail .nav button").forEach(b=>b.classList.remove("active"));
- if(button)button.classList.add("active");
- if(tabId==="care")renderCare();
-}
-
-function updateDashboard(){
- el("totalCars").textContent=db.cars.length;
- el("totalCosts").textContent=money(db.cars.reduce((s,c)=>s+costs(c),0));
- el("dueCount").textContent=db.cars.reduce((s,c)=>s+maintenanceDueCount(c)+c.reminders.filter(r=>!r.done).length,0);
- el("totalMiles").textContent=number(db.cars.reduce((s,c)=>s+(Number(c.mileage)||0),0));
- el("carCountLabel").textContent=db.cars.length+" fordon";
-
- // Skötselöversikt: hitta fordonet med längst tid sedan tvätt.
- const washedCars=db.cars
-  .filter(c=>c.maintenance?.lastWashed)
-  .map(c=>({
-   car:c,
-   days:Math.max(0,-daysUntil(c.maintenance.lastWashed))
-  }))
-  .sort((a,b)=>b.days-a.days);
-
- const careNode=el("dashboardCare");
- if(!db.cars.length){
-  careNode.innerHTML='<div class="dashboard-empty">Lägg till ett fordon för att börja använda skötselöversikten.</div>';
- }else if(!washedCars.length){
-  careNode.innerHTML=`
-   <div class="dashboard-item">
-    <div class="dashboard-item-main">
-     <div class="dashboard-item-title">Ingen tvätt registrerad</div>
-     <div class="dashboard-item-sub">Registrera senaste tvättdatum under Skötsel på respektive fordon.</div>
-    </div>
-    <span class="badge warn">Saknas</span>
-   </div>`;
- }else{
-  const oldest=washedCars[0];
-  careNode.innerHTML=`
-   <div class="dashboard-item">
-    <div class="dashboard-item-main">
-     <div class="dashboard-item-title">${esc(oldest.car.make)} ${esc(oldest.car.model)}</div>
-     <div class="dashboard-item-sub">Senast tvättad ${esc(oldest.car.maintenance.lastWashed)}</div>
-    </div>
-    <span class="badge ${oldest.days>=30?"warn":"good"}">${oldest.days} dagar</span>
-   </div>
-   <div class="small muted" style="margin-top:10px">
-    ${washedCars.length} av ${db.cars.length} fordon har registrerat tvättdatum.
-   </div>`;
- }
-
- // Samla lageravvikelser och kommande underhåll.
- const alerts=[];
- const products=db.inventory||[];
-
- products.forEach(p=>{
-  const total=stockTotal(p);
-  const minimum=Number(p.minimum)||0;
-
-  if(total<=minimum){
-   alerts.push({
-    title:p.name,
-    detail:"Kvar: "+number(total)+" "+p.unit+" · Varningsnivå: "+number(minimum),
-    label:"Lågt lager",
-    cls:"bad",
-    priority:1
-   });
-  }else if(minimum>0 && total<=minimum*1.5){
-   alerts.push({
-    title:p.name,
-    detail:"Kvar: "+number(total)+" "+p.unit+" · Varningsnivå: "+number(minimum),
-    label:"Börjar ta slut",
-    cls:"warn",
-    priority:2
-   });
-  }
- });
-
- db.cars.forEach(c=>{
-  const m=c.maintenance||{};
-
-  if(m.serviceDate){
-   const days=daysUntil(m.serviceDate);
-   if(days!==null && days<=30){
-    alerts.push({
-     title:"Service · "+c.make+" "+c.model,
-     detail:days<0?"Försenad med "+Math.abs(days)+" dagar":days===0?"Förfaller idag":"Om "+days+" dagar",
-     label:days<=0?"Försenad":"Kommer snart",
-     cls:days<=0?"bad":"warn",
-     priority:days<=0?1:2
-    });
-   }
-  }
-
-  if(m.serviceMileage && Number(c.mileage)>=Number(m.serviceMileage)-500){
-   const left=Number(m.serviceMileage)-Number(c.mileage);
-   alerts.push({
-    title:"Service · "+c.make+" "+c.model,
-    detail:left<=0?"Mätargränsen passerad":number(left)+" mil kvar till service",
-    label:left<=0?"Förfallen":"Snart",
-    cls:left<=0?"bad":"warn",
-    priority:left<=0?1:2
-   });
-  }
-
-  if(m.inspectionDate){
-   const days=daysUntil(m.inspectionDate);
-   if(days!==null && days<=30){
-    alerts.push({
-     title:"Besiktning · "+c.make+" "+c.model,
-     detail:days<0?"Försenad med "+Math.abs(days)+" dagar":days===0?"Förfaller idag":"Om "+days+" dagar",
-     label:days<=0?"Försenad":"Kommer snart",
-     cls:days<=0?"bad":"warn",
-     priority:days<=0?1:2
-    });
-   }
-  }
-
-  c.reminders.filter(r=>!r.done).forEach(r=>{
-   const [label,cls]=reminderStatus(r,c);
-   if(cls==="bad"||cls==="warn"){
-    alerts.push({
-     title:esc(r.title)+" · "+c.make+" "+c.model,
-     detail:r.date?"Datum: "+esc(r.date):r.mileage?number(r.mileage)+" mil":"Aktiv påminnelse",
-     label:label,
-     cls:cls,
-     priority:cls==="bad"?1:2
-    });
-   }
+  ids.forEach(id => {
+    document.getElementById(id).value =
+      saved[id] !== undefined ? saved[id] : defaults[id];
   });
- });
+}
 
- alerts.sort((a,b)=>a.priority-b.priority);
- const alertNode=el("dashboardAlerts");
+function saveSettings() {
+  const values = {};
 
- if(!alerts.length){
-  alertNode.innerHTML='<div class="dashboard-empty">Inga aktuella varningar. Allt ser bra ut!</div>';
- }else{
-  alertNode.innerHTML=alerts.slice(0,7).map(a=>`
-   <div class="dashboard-item">
-    <div class="dashboard-item-main">
-     <div class="dashboard-item-title">${a.title}</div>
-     <div class="dashboard-item-sub">${a.detail}</div>
-    </div>
-    <span class="badge ${a.cls}">${a.label}</span>
-   </div>
-  `).join("");
+  ids.forEach(id => {
+    values[id] = document.getElementById(id).value;
+  });
 
-  if(alerts.length>7){
-   alertNode.innerHTML+=`<div class="small muted" style="margin-top:10px">Ytterligare ${alerts.length-7} varningar.</div>`;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(values));
+  } catch (e) {}
+}
+
+function getValues() {
+  return {
+    capital: parseMoney(document.getElementById("capital").value),
+    saving: parseMoney(document.getElementById("saving").value),
+    income: parseMoney(document.getElementById("income").value),
+    annualReturn: Number(document.getElementById("return").value) / 100,
+    inflation: Number(document.getElementById("inflation").value) / 100,
+    withdrawal: Number(document.getElementById("withdrawal").value) / 100,
+    age: Number(document.getElementById("age").value),
+    targetAge: Number(document.getElementById("targetAge").value)
+  };
+}
+
+function simulate(v, annualReturn = v.annualReturn, saving = v.saving) {
+  const safeReturn = Math.max(-0.999, annualReturn);
+  const monthlyRate = Math.pow(1 + safeReturn, 1 / 12) - 1;
+  const monthlyInflation = Math.pow(1 + v.inflation, 1 / 12);
+
+  let capital = v.capital;
+  let inflationFactor = 1;
+  let fireMonth = null;
+  let fireCapital = null;
+
+  const data = [{
+    month: 0,
+    capital,
+    realCapital: capital,
+    target: v.withdrawal > 0
+      ? v.income * 12 / v.withdrawal
+      : Infinity
+  }];
+
+  const maxMonths = Math.max(0, Math.floor((65 - v.age) * 12));
+
+  for (let month = 1; month <= maxMonths; month++) {
+    capital = capital * (1 + monthlyRate) + saving;
+    inflationFactor *= monthlyInflation;
+
+    const target = v.withdrawal > 0
+      ? (v.income * 12 * inflationFactor) / v.withdrawal
+      : Infinity;
+
+    if (fireMonth === null && capital >= target) {
+      fireMonth = month;
+      fireCapital = capital;
+    }
+
+    data.push({
+      month,
+      capital,
+      realCapital: capital / inflationFactor,
+      target
+    });
   }
- }
+
+  return { data, fireMonth, fireCapital };
 }
 
-function maintenanceDueCount(c){
- const m=c.maintenance||{};
- let n=0;
- if(m.serviceDate && daysUntil(m.serviceDate)<=30)n++;
- if(m.serviceMileage && Number(c.mileage)>=Number(m.serviceMileage)-500)n++;
- if(m.inspectionDate && daysUntil(m.inspectionDate)<=30)n++;
- return n;
+let chart;
+let latestValues;
+let latestResults;
+
+function calculate() {
+  const v = getValues();
+
+  if (
+    !Number.isFinite(v.annualReturn) ||
+    !Number.isFinite(v.inflation) ||
+    !Number.isFinite(v.withdrawal) ||
+    !Number.isFinite(v.age) ||
+    !Number.isFinite(v.targetAge) ||
+    v.annualReturn <= -1 ||
+    v.inflation <= -1 ||
+    v.withdrawal <= 0 ||
+    v.age < 0 ||
+    v.targetAge < 0 ||
+    v.age > 120 ||
+    v.targetAge > 120
+  ) {
+    document.getElementById("status").textContent =
+      "Kontrollera värdena. Avkastning och inflation måste vara högre än -100 %, och uttagsnivån måste vara över 0 %.";
+    return;
+  }
+
+  latestValues = v;
+
+  const result = simulate(v);
+  const low = simulate(v, v.annualReturn - 0.02);
+  const high = simulate(v, v.annualReturn + 0.02);
+  const save1 = simulate(v, v.annualReturn, v.saving + 1000);
+  const save25 = simulate(v, v.annualReturn, v.saving + 2500);
+  const save5 = simulate(v, v.annualReturn, v.saving + 5000);
+
+  latestResults = {
+    ...result,
+    low,
+    high,
+    save1,
+    save25,
+    save5
+  };
+
+  const targetCapitalToday = v.income * 12 / v.withdrawal;
+
+  const targetMonths = Math.max(
+    0,
+    Math.min(
+      result.data.length - 1,
+      Math.round((v.targetAge - v.age) * 12)
+    )
+  );
+
+  const capitalAtTarget = result.data[targetMonths].capital;
+
+  document.getElementById("targetCapital").textContent =
+    money(targetCapitalToday);
+
+  document.getElementById("capitalAtTarget").textContent =
+    money(capitalAtTarget);
+
+  if (result.fireMonth !== null) {
+    const years = result.fireMonth / 12;
+    const ageAtFire = v.age + years;
+
+    document.getElementById("fireYears").textContent =
+      formatNumber(years, 1) + " år";
+
+    document.getElementById("fireAge").textContent =
+      formatNumber(ageAtFire, 1) + " år";
+
+    document.getElementById("fireCapital").textContent =
+      money(result.fireCapital);
+
+    document.getElementById("monthlyWithdrawal").textContent =
+      money(result.fireCapital * v.withdrawal / 12);
+
+    document.getElementById("status").textContent =
+      "Du når FIRE efter cirka " + formatNumber(years, 1) +
+      " år med de angivna antagandena.";
+  } else {
+    document.getElementById("fireYears").textContent = "Inte nått";
+    document.getElementById("fireAge").textContent = "–";
+    document.getElementById("fireCapital").textContent = "–";
+    document.getElementById("monthlyWithdrawal").textContent = "–";
+
+    document.getElementById("status").textContent =
+      "Du når inte FIRE innan 65 års ålder.";
+  }
+
+  function scenarioText(s) {
+    return s.fireMonth === null
+      ? "Inte före 65 år"
+      : formatNumber(s.fireMonth / 12, 1) + " år";
+  }
+
+  document.getElementById("lowScenario").textContent =
+    scenarioText(low);
+
+  document.getElementById("baseScenario").textContent =
+    scenarioText(result);
+
+  document.getElementById("highScenario").textContent =
+    scenarioText(high);
+
+  document.getElementById("save1Scenario").textContent =
+    scenarioText(save1);
+
+  document.getElementById("save25Scenario").textContent =
+    scenarioText(save25);
+
+  document.getElementById("save5Scenario").textContent =
+    scenarioText(save5);
+
+  document.getElementById("lowRate").textContent =
+    formatNumber((v.annualReturn - 0.02) * 100, 1) + " % avkastning";
+
+  document.getElementById("baseRate").textContent =
+    formatNumber(v.annualReturn * 100, 1) + " % avkastning";
+
+  document.getElementById("highRate").textContent =
+    formatNumber((v.annualReturn + 0.02) * 100, 1) + " % avkastning";
+
+  updateChart(result);
+  updateTable(result.data, v, result.fireMonth);
 }
 
-function renderGarage(){
- const node=el("vehicleGrid");
- if(!db.cars.length){
-  node.innerHTML='<div class="panel empty" style="grid-column:1/-1">Ditt garage är tomt. Lägg till ditt första fordon!</div>';
-  return;
- }
- node.innerHTML=db.cars.map(c=>`
-  <div class="panel vehicle-card" onclick="openCar('${c.id}')">
-   <div class="vehicle-photo">${c.image?`<img src="${c.image}" alt="">`:"🚘"}</div>
-   <div class="vehicle-content">
-    <div class="vehicle-title">${esc(c.make)} ${esc(c.model)}</div>
-    <div class="vehicle-meta">${esc(c.plate||"Inget reg.nr")} · ${esc(c.year||"Okänd årsmodell")}</div>
-    <div class="vehicle-bottom"><span>${number(c.mileage)} mil</span><span>${esc(c.fuel)}</span></div>
-    <div class="vehicle-bottom"><span class="muted">Registrerade kostnader</span><strong>${money(costs(c))}</strong></div>
-    ${c.reminders.some(r=>!r.done)||maintenanceDueCount(c)?'<div style="margin-top:12px"><span class="badge warn">Påminnelse finns</span></div>':""}
-   </div>
-  </div>
- `).join("");
+function updateChart(result) {
+  const v = latestValues;
+  const data = result.data;
+
+  const labels = data.map(d =>
+    formatNumber(v.age + d.month / 12, 2)
+  );
+
+  const datasets = [
+    {
+      label: "Kapital",
+      data: data.map(d => Math.round(d.capital)),
+      borderColor: "#62d6a5",
+      backgroundColor: "rgba(98,214,165,0.10)",
+      fill: true,
+      tension: 0.25,
+      pointRadius: 0
+    },
+    {
+      label: "FIRE-mål",
+      data: data.map(d => Math.round(d.target)),
+      borderColor: "#e5ad61",
+      borderDash: [6, 5],
+      fill: false,
+      tension: 0.1,
+      pointRadius: 0
+    }
+  ];
+
+  const fireMarkerPlugin = {
+    id: "fireMarker",
+
+    afterDraw(chartInstance) {
+      const month = chartInstance.$fireMonth;
+
+      if (month === null || month === undefined) return;
+
+      const xScale = chartInstance.scales.x;
+      const yScale = chartInstance.scales.y;
+
+      if (!xScale || !yScale) return;
+
+      const x = xScale.getPixelForValue(month);
+      const ctx = chartInstance.ctx;
+      const top = yScale.top;
+      const bottom = yScale.bottom;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#e5ad61";
+      ctx.lineWidth = 2;
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.stroke();
+
+      const age = v.age + month / 12;
+      const label = "FIRE " + formatNumber(age, 1) + " år;
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#e5ad61";
+      ctx.font = "bold 12px Arial";
+      ctx.textAlign = "center";
+
+      const labelX = Math.min(
+        Math.max(x, chartInstance.chartArea.left + 45),
+        chartInstance.chartArea.right - 45
+      );
+
+      ctx.fillText(label, labelX, top + 14);
+      ctx.restore();
+    }
+  };
+
+  if (!chart) {
+    chart = new Chart(document.getElementById("chart"), {
+      type: "line",
+      data: { labels, datasets },
+      plugins: [fireMarkerPlugin],
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          intersect: false,
+          mode: "index"
+        },
+
+        plugins: {
+          legend: {
+            labels: { color: "#edf2f7" }
+          },
+
+          tooltip: {
+            callbacks: {
+              title: items => {
+                if (!items.length) return "";
+                return "Ålder " + items[0].label + " år";
+              },
+
+              label: context =>
+                context.dataset.label + ": " + money(context.raw)
+            }
+          }
+        },
+
+        scales: {
+          x: {
+            type: "category",
+
+            title: {
+              display: true,
+              text: "Ålder",
+              color: "#9baabd"
+            },
+
+            ticks: {
+              color: "#9baabd",
+              maxTicksLimit: 10,
+
+              callback: function(value, index) {
+                const age = v.age + index / 12;
+                return Number.isInteger(age) ? age : "";
+              }
+            },
+
+            grid: { color: "#344254" }
+          },
+
+          y: {
+            ticks: {
+              color: "#9baabd",
+              callback: value =>
+                formatNumber(value / 1000000, 1) + " M"
+            },
+
+            grid: { color: "#344254" }
+          }
+        }
+      }
+    });
+  } else {
+    chart.data.labels = labels;
+    chart.data.datasets = datasets;
+    chart.$fireMonth = result.fireMonth;
+    chart.update();
+  }
+
+  chart.$fireMonth = result.fireMonth;
 }
 
-function newCar(obj){
- return {
-  id:id(),make:obj.make,model:obj.model,year:obj.year,
-  plate:obj.plate,fuel:obj.fuel,transmission:obj.transmission,
-  mileage:Number(obj.mileage)||0,purchasePrice:Number(obj.purchasePrice)||0,
-  purchaseDate:obj.purchaseDate,color:obj.color,notes:obj.notes,
-  image:obj.image||"",services:[],fuels:[],expenses:[],reminders:[],
-  maintenance:{lastWashed:"",serviceDate:"",serviceMileage:"",inspectionDate:""}
- };
+function updateTable(data, v, fireMonth) {
+  const tbody = document.getElementById("yearTable");
+  tbody.innerHTML = "";
+
+  const rows = [];
+
+  data.forEach(d => {
+    if (d.month % 12 !== 0) return;
+
+    const year = d.month / 12;
+
+    if (year !== 0 && year > 10 && year % 5 !== 0) return;
+
+    rows.push({
+      ...d,
+      isFire: false
+    });
+  });
+
+  if (fireMonth !== null) {
+    rows.push({
+      ...data[fireMonth],
+      isFire: true
+    });
+  }
+
+  rows.sort((a, b) => a.month - b.month);
+
+  rows.forEach(d => {
+    const year = d.month / 12;
+
+    const monthlyWithdrawal =
+      d.capital * v.withdrawal / 12;
+
+    const inflationFactor =
+      Math.pow(1 + v.inflation, year);
+
+    const realMonthlyWithdrawal =
+      monthlyWithdrawal / inflationFactor;
+
+    const tr = document.createElement("tr");
+
+    if (d.isFire) {
+      tr.className = "fire-row";
+    }
+
+    const cells = [
+      formatNumber(v.age + year, 0),
+      formatNumber(year, 0),
+      formatNumber(d.capital / 1000000, 2) + " M",
+      formatNumber(d.target / 1000000, 2) + " M",
+      formatNumber(monthlyWithdrawal / 1000, 1) + " t",
+      formatNumber(realMonthlyWithdrawal / 1000, 1) + " t"
+    ];
+
+    cells.forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
 }
 
-el("carImage").addEventListener("change",async e=>{
- const file=e.target.files[0];
- imageData=file?await compress(file):"";
+// Körjournal och mätarställningar
+function loadMileageData() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(mileageStorageKey) || "{}"
+    );
+
+    mileageData = {
+      purchaseDate: saved.purchaseDate || "",
+      purchaseMileage: saved.purchaseMileage ?? "",
+      readings: Array.isArray(saved.readings) ? saved.readings : []
+    };
+  } catch (e) {
+    mileageData = {
+      purchaseDate: "",
+      purchaseMileage: "",
+      readings: []
+    };
+  }
+
+  document.getElementById("purchaseDate").value =
+    mileageData.purchaseDate;
+
+  document.getElementById("purchaseMileage").value =
+    mileageData.purchaseMileage;
+
+  document.getElementById("readingDate").value =
+    new Date().toISOString().slice(0, 10);
+
+  renderMileage();
+}
+
+function saveMileageData() {
+  try {
+    localStorage.setItem(
+      mileageStorageKey,
+      JSON.stringify(mileageData)
+    );
+  } catch (e) {
+    alert("Kunde inte spara körjournalen i webbläsaren.");
+  }
+}
+
+function sortedReadings() {
+  return [...mileageData.readings].sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+}
+
+function renderMileage() {
+  const purchase = Number(mileageData.purchaseMileage);
+  const readings = sortedReadings();
+
+  const latest = readings.length
+    ? readings[0]
+    : null;
+
+  document.getElementById("purchaseDisplay").textContent =
+    mileageData.purchaseMileage !== ""
+      ? formatNumber(purchase) + " mil"
+      : "–";
+
+  document.getElementById("latestDisplay").textContent =
+    latest
+      ? formatNumber(Number(latest.mileage)) + " mil"
+      : mileageData.purchaseMileage !== ""
+        ? formatNumber(purchase) + " mil"
+        : "–";
+
+  let driven = null;
+
+  if (mileageData.purchaseMileage !== "") {
+    driven = latest
+      ? Number(latest.mileage) - purchase
+      : 0;
+  }
+
+  document.getElementById("drivenDisplay").textContent =
+    driven !== null && driven >= 0
+      ? formatNumber(driven) + " mil"
+      : "–";
+
+  const history = document.getElementById("mileageHistory");
+
+  if (!readings.length) {
+    history.innerHTML =
+      '<div class="empty-log">Inga avläsningar registrerade ännu.</div>';
+    return;
+  }
+
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const header = document.createElement("tr");
+
+  ["Datum", "Mätarställning", "Kört sedan inköp", ""].forEach(label => {
+    const th = document.createElement("th");
+    th.textContent = label;
+    header.appendChild(th);
+  });
+
+  thead.appendChild(header);
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+
+  readings.forEach(reading => {
+    const tr = document.createElement("tr");
+
+    const dateCell = document.createElement("td");
+    dateCell.textContent = reading.date;
+
+    const mileageCell = document.createElement("td");
+    mileageCell.textContent =
+      formatNumber(Number(reading.mileage)) + " mil";
+
+    const drivenCell = document.createElement("td");
+
+    if (mileageData.purchaseMileage !== "") {
+      const distance = Number(reading.mileage) - purchase;
+      drivenCell.textContent = distance >= 0
+        ? formatNumber(distance) + " mil"
+        : "Fel värde";
+    } else {
+      drivenCell.textContent = "–";
+    }
+
+    const actionCell = document.createElement("td");
+    const deleteButton = document.createElement("button");
+
+    deleteButton.type = "button";
+    deleteButton.className = "delete-button";
+    deleteButton.textContent = "Ta bort";
+    deleteButton.addEventListener("click", () => {
+      deleteMileageReading(reading.id);
+    });
+
+    actionCell.appendChild(deleteButton);
+
+    tr.append(dateCell, mileageCell, drivenCell, actionCell);
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+
+  history.innerHTML = "";
+  history.appendChild(table);
+}
+
+function savePurchaseDetails() {
+  const date = document.getElementById("purchaseDate").value;
+  const mileageInput = document.getElementById("purchaseMileage").value;
+
+  if (mileageInput === "" || Number(mileageInput) < 0) {
+    alert("Ange en giltig mätarställning vid inköp.");
+    return;
+  }
+
+  const purchaseMileage = Number(mileageInput);
+
+  if (
+    mileageData.readings.some(
+      reading => Number(reading.mileage) < purchaseMileage
+    )
+  ) {
+    alert("Inköpsmätarställningen kan inte vara högre än en redan registrerad avläsning.");
+    return;
+  }
+
+  mileageData.purchaseDate = date;
+  mileageData.purchaseMileage = purchaseMileage;
+
+  saveMileageData();
+  renderMileage();
+}
+
+function addMileageReading() {
+  const date = document.getElementById("readingDate").value;
+  const mileageInput = document.getElementById("readingMileage").value;
+
+  if (!date) {
+    alert("Välj ett datum för avläsningen.");
+    return;
+  }
+
+  if (mileageInput === "" || Number(mileageInput) < 0) {
+    alert("Ange en giltig mätarställning.");
+    return;
+  }
+
+  const mileage = Number(mileageInput);
+
+  if (mileageData.purchaseMileage === "") {
+    alert("Registrera först mätarställningen vid inköp.");
+    return;
+  }
+
+  if (mileage < Number(mileageData.purchaseMileage)) {
+    alert("Mätarställningen kan inte vara lägre än vid inköp.");
+    return;
+  }
+
+  const existing = mileageData.readings.find(
+    reading => reading.date === date
+  );
+
+  if (existing) {
+    if (!confirm("Det finns redan en avläsning för detta datum. Vill du ersätta den?")) {
+      return;
+    }
+
+    existing.mileage = mileage;
+  } else {
+    mileageData.readings.push({
+      id: Date.now().toString(),
+      date,
+      mileage
+    });
+  }
+
+  saveMileageData();
+  renderMileage();
+
+  document.getElementById("readingMileage").value = "";
+}
+
+function deleteMileageReading(id) {
+  if (!confirm("Vill du ta bort denna avläsning?")) return;
+
+  mileageData.readings = mileageData.readings.filter(
+    reading => reading.id !== id
+  );
+
+  saveMileageData();
+  renderMileage();
+}
+
+// Resultatförklaringar
+const explanations = {
+  fireYears: {
+    title: "FIRE om",
+
+    text: () => {
+      if (latestResults.fireMonth === null) {
+        return "Du når inte FIRE före 65 års ålder. Kalkylen jämför ditt kapital varje månad med det kapital som krävs för att finansiera din önskade inkomst.";
+      }
+
+      return "Antalet år tills ditt kapital når FIRE-målet. Beräkningen görs månadsvis och inkluderar avkastning, månadssparande och inflation. Resultatet är " +
+        formatNumber(latestResults.fireMonth / 12, 1) + " år.";
+    }
+  },
+
+  fireAge: {
+    title: "Ålder vid FIRE",
+
+    text: () => {
+      if (latestResults.fireMonth === null) {
+        return "FIRE uppnås inte före 65 års ålder.";
+      }
+
+      return "Din nuvarande ålder plus tiden tills FIRE uppnås. " +
+        formatNumber(latestValues.age, 0) + " år + " +
+        formatNumber(latestResults.fireMonth / 12, 1) +
+        " år = " +
+        formatNumber(
+          latestValues.age + latestResults.fireMonth / 12,
+          1
+        ) + " år.";
+    }
+  },
+
+  fireCapital: {
+    title: "Kapital vid FIRE",
+
+    text: () =>
+      "Det beräknade kapitalet den månad du först når FIRE-målet. Kapitalet växer genom ränta på ränta och ditt månatliga sparande. Beloppet inkluderar inte skatt eller avgifter."
+  },
+
+  targetCapital: {
+    title: "FIRE-mål i dagens pengar",
+
+    text: () =>
+      "Det kapital som behövs för att finansiera din önskade månadsinkomst med den valda uttagsnivån. Formeln är: månadsinkomst × 12 ÷ uttagsnivå. " +
+      money(latestValues.income) + " × 12 ÷ " +
+      formatNumber(latestValues.withdrawal * 100, 1) + " % = " +
+      money(latestValues.income * 12 / latestValues.withdrawal) +
+      ". Detta är målet i dagens penningvärde, innan framtida inflation räknas in."
+  },
+
+  monthlyWithdrawal: {
+    title: "Månadsuttag vid FIRE",
+
+    text: () =>
+      "Det beräknade månadsuttaget om du tar ut den valda procentandelen av ditt kapital per år. Formeln är: kapital vid FIRE × uttagsnivå ÷ 12. Det är ett nominellt belopp vid tidpunkten för FIRE."
+  },
+
+  capitalAtTarget: {
+    title: "Kapital vid målåldern",
+
+    text: () => {
+      const actualAge = Math.min(latestValues.targetAge, 65);
+
+      return "Det beräknade kapitalet vid målåldern, eller vid 65 år om målåldern ligger senare. Startkapitalet växer med den angivna årliga avkastningen och du lägger till månadssparandet. Tidsperiod: " +
+        formatNumber(
+          Math.max(0, actualAge - latestValues.age),
+          1
+        ) +
+        " år. Beloppet är nominellt, alltså inte justerat för inflation.";
+    }
+  }
+};
+
+// Scrollbevarande vid öppning och stängning av resultatpaneler.
+function preserveScroll(callback) {
+  const currentScroll = window.scrollY;
+  callback();
+
+  requestAnimationFrame(() => {
+    window.scrollTo({
+      top: currentScroll,
+      behavior: "instant"
+    });
+  });
+}
+
+// Resultatpaneler: öppna, byt eller stäng.
+document.querySelectorAll(".result").forEach(card => {
+  card.addEventListener("click", () => {
+    preserveScroll(() => {
+      const key = card.dataset.info;
+      const info = explanations[key];
+
+      if (!info) return;
+
+      const panel = document.getElementById("resultInfo");
+
+      if (
+        panel.classList.contains("visible") &&
+        panel.dataset.activeInfo === key
+      ) {
+        panel.classList.remove("visible");
+        panel.dataset.activeInfo = "";
+        return;
+      }
+
+      document.getElementById("infoTitle").textContent =
+        info.title;
+
+      document.getElementById("infoText").textContent =
+        info.text();
+
+      panel.dataset.activeInfo = key;
+      panel.classList.add("visible");
+    });
+  });
 });
 
-function compress(file){
- return new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=e=>{
-   const img=new Image();
-   img.onload=()=>{
-    const scale=Math.min(1,1000/Math.max(img.width,img.height));
-    const canvas=document.createElement("canvas");
-    canvas.width=img.width*scale;canvas.height=img.height*scale;
-    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    resolve(canvas.toDataURL("image/jpeg",.7));
-   };
-   img.onerror=reject;img.src=e.target.result;
-  };
-  reader.onerror=reject;reader.readAsDataURL(file);
- });
+// Scenarier: öppna, byt eller stäng.
+document.querySelectorAll(".scenario").forEach(card => {
+  card.addEventListener("click", () => {
+    preserveScroll(() => {
+      const type = card.dataset.scenario;
+      const v = latestValues;
+
+      let rate = v.annualReturn;
+      let saving = v.saving;
+      let title = "";
+      let result;
+
+      if (type === "low") {
+        rate -= 0.02;
+        title = "2 procentenheter lägre avkastning";
+        result = latestResults.low;
+      } else if (type === "high") {
+        rate += 0.02;
+        title = "2 procentenheter högre avkastning";
+        result = latestResults.high;
+      } else if (type === "save1") {
+        saving += 1000;
+        title = "1 000 kr mer i månadssparande";
+        result = latestResults.save1;
+      } else if (type === "save25") {
+        saving += 2500;
+        title = "2 500 kr mer i månadssparande";
+        result = latestResults.save25;
+      } else if (type === "save5") {
+        saving += 5000;
+        title = "5 000 kr mer i månadssparande";
+        result = latestResults.save5;
+      } else {
+        title = "Grundscenario";
+        result = latestResults;
+      }
+
+      const fireText = result.fireMonth === null
+        ? "FIRE uppnås inte före 65 års ålder."
+        : "FIRE uppnås efter cirka " +
+          formatNumber(result.fireMonth / 12, 1) +
+          " år, vid " +
+          formatNumber(v.age + result.fireMonth / 12, 1) +
+          " års ålder.";
+
+      let assumptions = "";
+
+      assumptions =
+        "Årlig avkastning: " +
+        formatNumber(rate * 100, 1) +
+        " %. Månadssparande: " +
+        money(saving) + ". ";
+
+      const panel = document.getElementById("scenarioInfo");
+
+      if (
+        panel.classList.contains("visible") &&
+        panel.dataset.activeScenario === type
+      ) {
+        panel.classList.remove("visible");
+        panel.dataset.activeScenario = "";
+        return;
+      }
+
+      document.getElementById("scenarioTitle").textContent =
+        title;
+
+      document.getElementById("scenarioText").textContent =
+        assumptions +
+        "Övriga antaganden, såsom inflation och uttagsnivå, är oförändrade. " +
+        fireText +
+        " Jämför med grundscenariot för att se hur stor skillnaden blir.";
+
+      panel.dataset.activeScenario = type;
+      panel.classList.add("visible");
+    });
+  });
+});
+
+function closeInfo(id) {
+  const panel = document.getElementById(id);
+
+  panel.classList.remove("visible");
+  panel.dataset.activeInfo = "";
+  panel.dataset.activeScenario = "";
 }
 
-el("carForm").onsubmit=e=>{
- e.preventDefault();
- const c=newCar({
-  make:el("make").value.trim(),model:el("model").value.trim(),
-  year:el("year").value,plate:el("plate").value.trim().toUpperCase(),
-  fuel:el("fuelType").value,transmission:el("transmission").value,
-  mileage:el("mileage").value,purchasePrice:el("purchasePrice").value,
-  purchaseDate:el("purchaseDate").value,color:el("color").value,
-  notes:el("carNotes").value,image:imageData
- });
- db.cars.push(c);save();renderAll();
- e.target.reset();imageData="";
- showSection("garage");toast("Fordon tillagt!");
-};
+// Formatera belopp med svenska tusentalsmellanrum.
+document.querySelectorAll(".money").forEach(input => {
+  input.addEventListener("input", () => {
+    saveSettings();
+    calculate();
+  });
 
-function openCar(idValue){
- activeId=idValue;
- const c=car();if(!c)return;
- normalizeCar(c);
- el("detailName").textContent=c.make+" "+c.model;
- el("detailPlate").textContent=c.plate||"INGET REGISTRERINGSNUMMER";
- el("detailMeta").textContent=(c.year||"")+(c.color?" · "+c.color:"");
- el("detailFuel").textContent=c.fuel;
- el("detailMileage").textContent=number(c.mileage);
- el("detailPurchase").textContent=money(c.purchasePrice);
- el("detailCosts").textContent=money(costs(c));
- const distance=Math.max(0,Number(c.mileage)||0);
- el("detailPerMile").textContent=distance?money(costs(c)/distance):"–";
- el("detailImage").innerHTML=c.image?`<img src="${c.image}" alt="">`:"🚘";
- el("vehicleInfo").innerHTML=`
-  <p><b>Registreringsnummer:</b> ${esc(c.plate||"–")}</p>
-  <p><b>Årsmodell:</b> ${esc(c.year||"–")}</p>
-  <p><b>Drivmedel:</b> ${esc(c.fuel)}</p>
-  <p><b>Växellåda:</b> ${esc(c.transmission||"–")}</p>
-  <p><b>Inköpsdatum:</b> ${esc(c.purchaseDate||"–")}</p>
-  <p><b>Anteckningar:</b> ${esc(c.notes||"–")}</p>`;
- document.querySelectorAll("#detail .nav button").forEach(b=>b.classList.remove("active"));
- document.querySelector("#detail .nav button").classList.add("active");
- showDetailTab("overview");
- renderCarLists();populateEdit();renderCare();
- showSection("detail");
-}
+  input.addEventListener("blur", () => {
+    const value = parseMoney(input.value);
+    input.value = formatNumber(value);
+    saveSettings();
+    calculate();
+  });
 
-function renderCarLists(){
- const c=car();if(!c)return;
- const recent=[
-  ...c.services.map(x=>({...x,label:x.type,amount:x.cost,kind:"Service"})),
-  ...c.expenses.map(x=>({...x,label:x.type,amount:x.amount,kind:"Kostnad"})),
-  ...c.fuels.map(x=>({...x,label:x.type,amount:x.cost,kind:"Bränsle/laddning"}))
- ].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,8);
- el("recentEvents").innerHTML=recent.length?recent.map(x=>`
-  <div class="record"><div class="record-top"><strong>${esc(x.label)}</strong><span>${esc(x.date)}</span></div><div class="record-details">${x.kind} · ${money(x.amount)}</div></div>
- `).join(""):'<div class="empty">Inga händelser registrerade.</div>';
- renderRecords("serviceList",c.services,"service");
- renderRecords("fuelList",c.fuels,"fuel");
- renderRecords("expenseList",c.expenses,"expense");
- renderReminders(c);
-}
+  input.addEventListener("focus", () => {
+    input.value = String(parseMoney(input.value));
+  });
+});
 
-function renderRecords(element,items,type){
- const node=el(element);
- const sorted=[...items].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
- if(!sorted.length){node.innerHTML='<div class="empty">Inga registreringar ännu.</div>';return}
- node.innerHTML=sorted.map(x=>`
-  <div class="record">
-   <div class="record-top"><strong>${esc(x.type)}</strong><strong>${money(x.cost??x.amount)}</strong></div>
-   <div class="record-details">${esc(x.date)} · ${number(x.mileage)} mil<br>${esc(x.shop||x.notes||x.description||"")}</div>
-   <div class="record-actions"><button onclick="deleteRecord('${type}','${x.id}')">Ta bort</button></div>
-  </div>`).join("");
-}
+ids
+  .filter(id =>
+    !["capital", "saving", "income"].includes(id)
+  )
+  .forEach(id => {
+    document.getElementById(id).addEventListener("input", () => {
+      saveSettings();
+      calculate();
+    });
+  });
 
-function addRecord(type,formId,fields){
- const c=car();if(!c)return;
- const obj={id:id()};
- fields.forEach(([key,element])=>obj[key]=el(element).value);
- if(type==="service"||type==="fuel")obj.mileage=Number(obj.mileage)||0;
- if(type==="service")obj.cost=Number(obj.cost)||0;
- if(type==="fuel"){obj.amount=Number(obj.amount)||0;obj.cost=Number(obj.cost)||0;}
- if(type==="expense")obj.amount=Number(obj.amount)||0;
- c[type==="service"?"services":type==="fuel"?"fuels":"expenses"].push(obj);
- if(obj.mileage>c.mileage && (type==="service"||type==="fuel"))c.mileage=obj.mileage;
- save();el(formId).reset();
- if(type==="service")el("serviceDate").value=dateNow();
- if(type==="fuel")el("fuelDate").value=dateNow();
- if(type==="expense")el("expenseDate").value=dateNow();
- renderAll();openCar(activeId);toast("Registreringen sparad!");
-}
+document.getElementById("reset").addEventListener("click", () => {
+  ids.forEach(id => {
+    const input = document.getElementById(id);
+    input.value = defaults[id];
 
-el("serviceForm").onsubmit=e=>{
- e.preventDefault();
- addRecord("service","serviceForm",[
-  ["type","serviceType"],["date","serviceDate"],["mileage","serviceMileage"],
-  ["cost","serviceCost"],["shop","serviceShop"],["notes","serviceNotes"]
- ]);
-};
+    if (input.classList.contains("money")) {
+      input.value = formatNumber(parseMoney(defaults[id]));
+    }
+  });
 
-el("fuelForm").onsubmit=e=>{
- e.preventDefault();
- addRecord("fuel","fuelForm",[
-  ["type","fuelCategory"],["date","fuelDate"],["mileage","fuelMileage"],
-  ["amount","fuelAmount"],["cost","fuelCost"],["price","fuelPrice"]
- ]);
-};
+  saveSettings();
+  closeInfo("resultInfo");
+  closeInfo("scenarioInfo");
+  calculate();
+});
 
-el("expenseForm").onsubmit=e=>{
- e.preventDefault();
- addRecord("expense","expenseForm",[
-  ["type","expenseType"],["date","expenseDate"],["amount","expenseAmount"],["notes","expenseNotes"]
- ]);
-};
+document.getElementById("savePurchase").addEventListener(
+  "click",
+  savePurchaseDetails
+);
 
-function deleteRecord(type,recordId){
- if(!confirm("Ta bort registreringen?"))return;
- const c=car();if(!c)return;
- const key=type==="service"?"services":type==="fuel"?"fuels":"expenses";
- c[key]=c[key].filter(x=>x.id!==recordId);
- save();renderAll();openCar(activeId);toast("Borttagen");
-}
+document.getElementById("addReading").addEventListener(
+  "click",
+  addMileageReading
+);
 
-el("reminderForm").onsubmit=e=>{
- e.preventDefault();
- const c=car();if(!c)return;
- c.reminders.push({
-  id:id(),title:el("reminderTitle").value.trim(),
-  date:el("reminderDate").value,mileage:Number(el("reminderMileage").value)||0,
-  notes:el("reminderNotes").value,done:false
- });
- save();e.target.reset();renderAll();openCar(activeId);toast("Påminnelse skapad!");
-};
+// Starta kalkylatorn.
+loadSettings();
 
-function daysUntil(date){
- if(!date)return null;
- const today=new Date(dateNow()+"T00:00:00");
- const target=new Date(date+"T00:00:00");
- return Math.ceil((target-today)/86400000);
-}
+document.querySelectorAll(".money").forEach(input => {
+  input.value = formatNumber(parseMoney(input.value));
+});
 
-function dueInfo(date,mileage,currentMileage){
- if(date){
-  const days=daysUntil(date);
-  if(days<0)return ["Försenad med "+Math.abs(days)+" dagar","bad"];
-  if(days===0)return ["Förfaller idag","bad"];
-  if(days<=30)return ["Om "+days+" dagar","warn"];
- }
- if(mileage){
-  const left=Number(mileage)-Number(currentMileage||0);
-  if(left<=0)return ["Miltalet passerat","bad"];
-  if(left<=500)return [number(left)+" mil kvar","warn"];
- }
- return ["Planerad","good"];
-}
-
-function renderCare(){
- const c=car();if(!c)return;
- normalizeCar(c);
- const m=c.maintenance;
- el("lastWashed").value=m.lastWashed||"";
- el("nextServiceDate").value=m.serviceDate||"";
- el("nextServiceMileage").value=m.serviceMileage||"";
- el("inspectionDate").value=m.inspectionDate||"";
-
- if(m.lastWashed){
-  const days=Math.max(0,daysUntil(m.lastWashed)*-1);
-  el("washStatus").innerHTML=`<div class="status-line"><span>Senast tvättad</span><strong>${esc(m.lastWashed)}</strong></div><div class="small muted">${days} dagar sedan</div>`;
- }else{
-  el("washStatus").innerHTML='<div class="empty">Inget tvättdatum registrerat.</div>';
- }
-
- const serviceDateStatus=m.serviceDate?dueInfo(m.serviceDate,null,c.mileage):null;
- const serviceMileageStatus=m.serviceMileage?dueInfo(null,m.serviceMileage,c.mileage):null;
- let serviceHtml="";
- if(serviceDateStatus)serviceHtml+=`<div class="status-line"><span>Datum</span><span class="badge ${serviceDateStatus[1]}">${serviceDateStatus[0]}</span></div>`;
- if(serviceMileageStatus)serviceHtml+=`<div class="status-line"><span>Mätarställning</span><span class="badge ${serviceMileageStatus[1]}">${serviceMileageStatus[0]}</span></div>`;
- el("serviceDueStatus").innerHTML=serviceHtml||'<div class="empty">Ingen kommande service registrerad.</div>';
-
- if(m.inspectionDate){
-  const status=dueInfo(m.inspectionDate,null,c.mileage);
-  el("inspectionStatus").innerHTML=`<div class="status-line"><span>${esc(m.inspectionDate)}</span><span class="badge ${status[1]}">${status[0]}</span></div>`;
- }else{
-  el("inspectionStatus").innerHTML='<div class="empty">Inget besiktningsdatum registrerat.</div>';
- }
-
- el("careSummary").innerHTML=`
-  <div class="record"><div class="record-top"><strong>Senast tvättad</strong></div><div class="record-details">${esc(m.lastWashed||"Ej registrerad")}</div></div>
-  <div class="record"><div class="record-top"><strong>Nästa service</strong></div><div class="record-details">${esc(m.serviceDate||"Inget datum")} · ${m.serviceMileage?number(m.serviceMileage)+" mil":"Inget miltal"}</div></div>
-  <div class="record"><div class="record-top"><strong>Besiktning</strong></div><div class="record-details">${esc(m.inspectionDate||"Ej registrerad")}</div></div>`;
-}
-
-el("washForm").onsubmit=e=>{
- e.preventDefault();const c=car();if(!c)return;
- c.maintenance.lastWashed=el("lastWashed").value;
- save();renderCare();updateDashboard();toast("Tvättdatum sparat!");
-};
-
-el("maintenanceServiceForm").onsubmit=e=>{
- e.preventDefault();const c=car();if(!c)return;
- c.maintenance.serviceDate=el("nextServiceDate").value;
- c.maintenance.serviceMileage=el("nextServiceMileage").value;
- save();renderCare();renderAll();toast("Serviceplan sparad!");
-};
-
-el("inspectionForm").onsubmit=e=>{
- e.preventDefault();const c=car();if(!c)return;
- c.maintenance.inspectionDate=el("inspectionDate").value;
- save();renderCare();renderAll();toast("Besiktningsdatum sparat!");
-};
-
-function reminderStatus(r,c){
- const dateDue=r.date && r.date<=dateNow();
- const mileageDue=r.mileage && c.mileage>=r.mileage;
- const soon=r.date && r.date>dateNow() && daysUntil(r.date)<=30;
- if(r.done)return ["Klar","good"];
- if(dateDue||mileageDue)return ["Förfallen","bad"];
- if(soon)return ["Snart","warn"];
- return ["Planerad","good"];
-}
-
-function renderReminders(c){
- const node=el("reminderList");
- if(!c.reminders.length){node.innerHTML='<div class="empty">Inga påminnelser.</div>';return}
- node.innerHTML=c.reminders.map(r=>{
-  const [label,cls]=reminderStatus(r,c);
-  return `<div class="record">
-   <div class="record-top"><strong>${esc(r.title)}</strong><span class="badge ${cls}">${label}</span></div>
-   <div class="record-details">${r.date?"Datum: "+esc(r.date):""}${r.mileage?" · Miltal: "+number(r.mileage)+" mil":""}<br>${esc(r.notes)}</div>
-   <div class="record-actions">
-    ${!r.done?`<button onclick="completeReminder('${r.id}')">Markera klar</button>`:""}
-    <button onclick="deleteReminder('${r.id}')">Ta bort</button>
-   </div>
-  </div>`;
- }).join("");
-}
-
-function completeReminder(idValue){
- const r=car().reminders.find(x=>x.id===idValue);
- if(r)r.done=true;save();renderAll();openCar(activeId);
-}
-
-function deleteReminder(idValue){
- if(!confirm("Ta bort påminnelsen?"))return;
- car().reminders=car().reminders.filter(r=>r.id!==idValue);
- save();renderAll();openCar(activeId);
-}
-
-function renderAllReminders(){
- const items=db.cars.flatMap(c=>c.reminders.filter(r=>!r.done).map(r=>({r,c})));
- const elNode=el("allReminders");
- if(!items.length){elNode.innerHTML='<div class="empty">Inga aktiva påminnelser.</div>';return}
- elNode.innerHTML=items.map(({r,c})=>{
-  const [label,cls]=reminderStatus(r,c);
-  return `<div class="record">
-   <div class="record-top"><strong>${esc(r.title)}</strong><span class="badge ${cls}">${label}</span></div>
-   <div class="record-details">${esc(c.make)} ${esc(c.model)} · ${esc(c.plate)}<br>${r.date?"Datum: "+esc(r.date):""} ${r.mileage?"· "+number(r.mileage)+" mil":""}</div>
-   <div class="record-actions">
-    <button onclick="openCar('${c.id}');showDetailTab('reminder')">Visa fordon</button>
-    <button onclick="markAllDone('${c.id}','${r.id}')">Markera klar</button>
-   </div>
-  </div>`;
- }).join("");
-}
-
-function markAllDone(carId,reminderId){
- const c=db.cars.find(x=>x.id===carId);
- const r=c?.reminders.find(x=>x.id===reminderId);
- if(r)r.done=true;save();renderAll();renderAllReminders();
-}
-
-function populateEdit(){
- const c=car();if(!c)return;
- el("editMake").value=c.make;el("editModel").value=c.model;
- el("editYear").value=c.year||"";el("editPlate").value=c.plate||"";
- el("editMileage").value=c.mileage;el("editColor").value=c.color||"";
- el("editNotes").value=c.notes||"";
-}
-
-el("editForm").onsubmit=e=>{
- e.preventDefault();const c=car();if(!c)return;
- c.make=el("editMake").value.trim();c.model=el("editModel").value.trim();
- c.year=el("editYear").value;c.plate=el("editPlate").value.trim().toUpperCase();
- c.mileage=Number(el("editMileage").value)||0;c.color=el("editColor").value;
- c.notes=el("editNotes").value;
- save();renderAll();openCar(activeId);toast("Fordon uppdaterat!");
-};
-
-function deleteCar(){
- if(!confirm("Vill du radera fordonet och all dess historik?"))return;
- db.cars=db.cars.filter(c=>c.id!==activeId);
- activeId=null;save();renderAll();showSection("garage");toast("Fordon borttaget");
-}
-
-function renderEconomy(){
- const node=el("economyList");
- if(!db.cars.length){node.innerHTML='<div class="empty">Inga fordon.</div>';return}
- node.innerHTML=db.cars.map(c=>`
-  <div class="record">
-   <div class="record-top"><strong>${esc(c.make)} ${esc(c.model)}</strong><strong>${money(costs(c))}</strong></div>
-   <div class="record-details">${number(c.mileage)} mil · ${c.mileage?money(costs(c)/c.mileage)+" per mil":"Ingen körsträcka registrerad"}</div>
-  </div>`).join("");
- if(typeof Chart==="undefined")return;
- const ctx=el("costChart");
- if(chart)chart.destroy();
- chart=new Chart(ctx,{
-  type:"bar",
-  data:{labels:db.cars.map(c=>c.make+" "+c.model),datasets:[{label:"Kostnader (kr)",data:db.cars.map(c=>costs(c)),backgroundColor:"#35c98b",borderRadius:5}]},
-  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-   scales:{x:{ticks:{color:"#91a2b7"},grid:{display:false}},y:{ticks:{color:"#91a2b7"},grid:{color:"#29384a"}}}}
- });
-}
-
-/* LAGER */
-function stockTotal(p){
- return (Number(p.opened)||0)+(Number(p.packages)||0)*(Number(p.packageSize)||0);
-}
-
-function renderInventory(){
- // Dashboarden ska också uppdateras när lagret ändras.
- updateDashboard();
-
- const products=db.inventory||[];
- el("stockProductCount").textContent=products.length;
- el("stockOpenedCount").textContent=number(products.reduce((s,p)=>s+(Number(p.opened)>0?1:0),0));
- el("stockUnopenedCount").textContent=number(products.reduce((s,p)=>s+(Number(p.packages)||0),0));
- el("stockLowCount").textContent=products.filter(p=>stockTotal(p)<=Number(p.minimum||0)).length;
-
- const node=el("stockList");
- if(!products.length){
-  node.innerHTML='<div class="empty">Inga produkter i lagret. Lägg till din första produkt ovan.</div>';
-  return;
- }
-
- node.innerHTML=products.map(p=>{
-  const total=stockTotal(p);
-  const minimum=Number(p.minimum)||0;
-  const low=total<=minimum;
-  const nearLow=!low&&minimum>0&&total<=minimum*1.5;
-  const status=low?"Lågt lager":nearLow?"Börjar ta slut":"I lager";
-  const statusClass=low?"warn":nearLow?"warn":"good";
-
-  return `
-   <div class="stock-card">
-    <div class="row">
-     <div>
-      <strong>${esc(p.name)}</strong>
-      <div class="small muted" style="margin-top:5px">Totalt lager</div>
-      <div class="stock-total ${low?"yellow":nearLow?"yellow":"green"}">${number(total)} ${esc(p.unit)}</div>
-     </div>
-     <span class="badge ${statusClass}">${status}</span>
-    </div>
-    <div class="stock-columns">
-     <div>
-      <div class="stock-label">Öppnad produkt</div>
-      <div class="stock-number">${number(p.opened)} ${esc(p.unit)}</div>
-      <div class="small muted">Kvar i öppnad förpackning</div>
-     </div>
-     <div>
-      <div class="stock-label">Oöppnade produkter</div>
-      <div class="stock-number">${number(p.packages)} st</div>
-      <div class="small muted">${number(p.packageSize)} ${esc(p.unit)} per förpackning</div>
-     </div>
-    </div>
-    <div class="small muted" style="margin-top:10px">Varningsnivå: ${number(p.minimum)} ${esc(p.unit)}</div>
-    <div class="actions">
-     <button class="btn" onclick="editStock('${p.id}')">Ändra lager</button>
-     <button class="btn btn-danger" onclick="deleteStock('${p.id}')">Ta bort</button>
-    </div>
-   </div>`;
- }).join("");
-}
-
-el("stockForm").onsubmit=e=>{
- e.preventDefault();
- const name=el("stockName").value.trim();
- if(!name)return;
- db.inventory.push({
-  id:id(),name,unit:el("stockUnit").value,
-  opened:Number(el("stockOpened").value)||0,
-  packages:Number(el("stockPackages").value)||0,
-  packageSize:Number(el("stockPackageSize").value)||0,
-  minimum:Number(el("stockMinimum").value)||0
- });
- save();e.target.reset();
- el("stockOpened").value=0;el("stockPackages").value=0;
- el("stockPackageSize").value=5;el("stockMinimum").value=2;
- renderInventory();toast("Produkt tillagd i lagret!");
-};
-
-function editStock(stockId){
- const p=db.inventory.find(x=>x.id===stockId);
- if(!p)return;
- const opened=prompt("Hur mycket finns kvar i den öppnade förpackningen? ("+p.unit+")",p.opened);
- if(opened===null)return;
- const packages=prompt("Hur många oöppnade förpackningar finns?",p.packages);
- if(packages===null)return;
- const size=prompt("Hur mycket innehåller varje förpackning? ("+p.unit+")",p.packageSize);
- if(size===null)return;
- const minimum=prompt("Vid vilken total mängd ska lagret varna? ("+p.unit+")",p.minimum);
- if(minimum===null)return;
- if([opened,packages,size,minimum].some(v=>v.trim()===""||!Number.isFinite(Number(v))||Number(v)<0)){
-  toast("Ange giltiga positiva värden.");return;
- }
- p.opened=Number(opened);p.packages=Number(packages);
- p.packageSize=Number(size);p.minimum=Number(minimum);
- save();renderInventory();toast("Lagret uppdaterat!");
-}
-
-function deleteStock(stockId){
- if(!confirm("Ta bort produkten från lagret?"))return;
- db.inventory=db.inventory.filter(p=>p.id!==stockId);
- save();renderInventory();toast("Produkten borttagen.");
-}
-
-/* SÄKERHETSKOPIERING */
-function exportData(){
- const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;a.download="car-garage-backup.json";a.click();
- URL.revokeObjectURL(url);toast("Säkerhetskopia exporterad!");
-}
-
-function importData(e){
- const file=e.target.files[0];if(!file)return;
- const reader=new FileReader();
- reader.onload=()=>{
-  try{
-   const obj=JSON.parse(reader.result);
-   if(!Array.isArray(obj.cars))throw new Error();
-   if(!confirm("Importera data? Nuvarande garage ersätts."))return;
-   if(!Array.isArray(obj.inventory))obj.inventory=defaultInventory();
-   obj.cars.forEach(normalizeCar);
-   db=obj;save();renderAll();renderInventory();toast("Data importerad!");
-  }catch(err){toast("Ogiltig säkerhetskopia");}
- };
- reader.readAsText(file);e.target.value="";
-}
-
-function clearAll(){
- if(!confirm("Radera alla fordon, lager och all historik?"))return;
- if(!confirm("Bekräfta en gång till."))return;
- db={cars:[],inventory:defaultInventory()};
- activeId=null;save();renderAll();renderInventory();showSection("garage");
- toast("All data raderad");
-}
-
-function renderAll(){
- updateDashboard();renderGarage();
- if(activeId&&car())renderCarLists();
-}
-
-el("serviceDate").value=dateNow();
-el("fuelDate").value=dateNow();
-el("expenseDate").value=dateNow();
-
-renderAll();
-renderInventory();
+loadMileageData();
+calculate();
 </script>
 </body>
 </html>
