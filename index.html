@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Car Garage</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://felixsorenson-crypto.github.io/Smart-Platform/config.js"></script>
+<script src="https://felixsorenson-crypto.github.io/Smart-Platform/smart-platform.js"></script>
 <style>
 :root{
  --bg:#0d131c;--panel:#17212e;--panel2:#202d3c;
@@ -107,9 +109,29 @@ p{line-height:1.5}
 .due-detail-title{font-weight:bold}
 .due-detail-sub{color:var(--muted);margin-top:5px;line-height:1.5}
 .due-detail-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
+/* Smart Platform */
+.account-panel{margin:18px 0 22px}
+.account-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.account-dot{width:9px;height:9px;border-radius:50%;background:var(--yellow);display:inline-block}
+.account-dot.online{background:var(--green)}
+.account-dot.offline{background:var(--red)}
+.account-notice{background:var(--panel2);padding:12px;border-radius:8px;color:var(--muted);font-size:12px;line-height:1.5;margin:12px 0}
+.account-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.account-message{font-size:12px;line-height:1.5;color:var(--muted);margin-top:10px;min-height:18px}
+.account-message.error{color:var(--red)}
+.account-message.success{color:var(--green)}
+.account-email{font-size:13px;color:var(--green);overflow-wrap:anywhere}
+.account-actions{display:flex;gap:8px;flex-wrap:wrap}
+.account-hidden{display:none!important}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233b34;color:#b5ffdc;padding:12px 20px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 #toast.show{opacity:1}
-@media(max-width:850px){.vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
+@media(max-width:850px){
+ .vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .two-col{grid-template-columns:1fr}
+ .account-grid{grid-template-columns:1fr}
+}
 @media(max-width:520px){
  .container{padding:15px 11px}.vehicle-grid{grid-template-columns:1fr}
  .form-grid{grid-template-columns:minmax(0,1fr)}
@@ -127,6 +149,81 @@ p{line-height:1.5}
 </header>
 
 <div class="container">
+
+ <div class="panel account-panel">
+  <div class="row">
+   <div>
+    <h3 style="margin-bottom:5px">Smart Platform-konto</h3>
+    <div class="small muted">Spara och synkronisera ditt garage mellan enheter.</div>
+   </div>
+   <button class="btn" type="button" onclick="toggleAccountPanel()" id="accountToggle">Dölj</button>
+  </div>
+
+  <div id="accountContent">
+   <div class="account-notice" id="guestNotice">
+    <strong>Gästläge</strong><br>
+    Car Garage fungerar utan konto. Dina uppgifter sparas då lokalt i webbläsaren på den här enheten.
+    Logga in eller skapa ett konto för att kunna synkronisera dina fordon och din historik mellan enheter.
+   </div>
+
+   <div class="account-status">
+    <span class="account-dot" id="accountDot"></span>
+    <strong id="accountStatusText">Inte inloggad</strong>
+    <span class="small muted" id="accountEmail"></span>
+   </div>
+
+   <div id="accountLoggedOut">
+    <div class="account-grid">
+     <div>
+      <h3>Logga in</h3>
+      <form id="loginForm">
+       <div class="field">
+        <label>E-post</label>
+        <input id="loginEmail" type="email" autocomplete="email" required>
+       </div>
+       <div class="field">
+        <label>Lösenord</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+       </div>
+       <div class="account-actions">
+        <button class="btn btn-primary" type="submit">Logga in</button>
+        <button class="btn" type="button" onclick="resetPassword()">Glömt lösenord?</button>
+       </div>
+      </form>
+     </div>
+
+     <div>
+      <h3>Skapa konto</h3>
+      <form id="registerForm">
+       <div class="field">
+        <label>E-post</label>
+        <input id="registerEmail" type="email" autocomplete="email" required>
+       </div>
+       <div class="field">
+        <label>Lösenord (minst 6 tecken)</label>
+        <input id="registerPassword" type="password" autocomplete="new-password" minlength="6" required>
+       </div>
+       <button class="btn btn-primary" type="submit">Skapa konto</button>
+      </form>
+     </div>
+    </div>
+   </div>
+
+   <div id="accountLoggedIn" class="account-hidden">
+    <div class="account-notice">
+     Ditt garage är kopplat till ditt Smart Platform-konto.
+     Ändringar sparas lokalt och synkroniseras automatiskt när synkronisering är aktiv.
+    </div>
+    <div class="account-actions">
+     <button class="btn" type="button" onclick="syncNow()">Synkronisera nu</button>
+     <button class="btn btn-danger" type="button" onclick="logout()">Logga ut</button>
+    </div>
+   </div>
+
+   <div class="account-message" id="accountMessage"></div>
+  </div>
+ </div>
+
  <div class="row">
   <div><h2>Mitt bilgarage</h2><div class="small muted">Alla dina fordon samlade på ett ställe.</div></div>
   <button class="btn btn-primary" onclick="showSection('add')">+ Lägg till fordon</button>
@@ -374,7 +471,15 @@ p{line-height:1.5}
 
 <script>
 const KEY="carGarage_v1";
+const APP_ID="car-garage";
+
 let db=load(),activeId=null,chart=null,mileageChart=null,imageData="";
+let currentUser=null;
+let cloudReady=false;
+let cloudSaveTimer=null;
+let cloudSaveQueue=Promise.resolve();
+let accountPanelOpen=true;
+let syncInProgress=false;
 
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function el(x){return document.getElementById(x)}
@@ -386,6 +491,40 @@ function car(){return db.cars.find(c=>c.id===activeId)}
 function sum(a){return a.reduce((s,x)=>s+(Number(x.cost??x.amount)||0),0)}
 function costs(c){return sum(c.services)+sum(c.expenses)+sum(c.fuels)}
 function toast(msg){const n=el("toast");n.textContent=msg;n.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>n.classList.remove("show"),2500)}
+
+function setAccountMessage(message,type=""){
+ const node=el("accountMessage");
+ if(!node)return;
+ node.textContent=message;
+ node.className="account-message"+(type?" "+type:"");
+}
+
+function updateAccountUI(){
+ const loggedIn=!!currentUser;
+ el("accountLoggedOut").classList.toggle("account-hidden",loggedIn);
+ el("accountLoggedIn").classList.toggle("account-hidden",!loggedIn);
+ el("guestNotice").classList.toggle("account-hidden",loggedIn);
+
+ el("accountDot").className="account-dot"+(cloudReady?" online":loggedIn?"":"");
+ el("accountStatusText").textContent=loggedIn
+  ?(cloudReady?"Inloggad · Synkronisering aktiv":"Inloggad · Synkronisering ej aktiv")
+  :"Inte inloggad";
+ el("accountEmail").textContent=loggedIn?(currentUser.email||""):"";
+
+ if(!loggedIn){
+  el("saveStatus").textContent="● Sparas lokalt";
+ }else if(cloudReady){
+  el("saveStatus").textContent="● Sparas lokalt och i molnet";
+ }else{
+  el("saveStatus").textContent="● Sparas lokalt";
+ }
+}
+
+function toggleAccountPanel(){
+ accountPanelOpen=!accountPanelOpen;
+ el("accountContent").classList.toggle("account-hidden",!accountPanelOpen);
+ el("accountToggle").textContent=accountPanelOpen?"Dölj":"Visa";
+}
 
 function defaultInventory(){return[
  {id:id(),name:"AdBlue",unit:"liter",opened:0,packages:0,packageSize:10,minimum:5},
@@ -408,10 +547,273 @@ function load(){
   d.cars.forEach(normalizeCar);return d;
  }catch(e){return{cars:[],inventory:defaultInventory()}}
 }
+
+/* Lokal lagring och säker molnsynkronisering */
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(db));el("saveStatus").textContent="● Sparat lokalt"}
- catch(e){el("saveStatus").textContent="⚠ Lagringsutrymme fullt";toast("Exportera din data – lagringsutrymmet är fullt.")}
+ try{
+  localStorage.setItem(KEY,JSON.stringify(db));
+  el("saveStatus").textContent=cloudReady?"● Sparat lokalt och i molnet":"● Sparat lokalt";
+  if(cloudReady)scheduleCloudSave();
+ }catch(e){
+  el("saveStatus").textContent="⚠ Lagringsutrymme fullt";
+  toast("Exportera din data – lagringsutrymmet är fullt.");
+ }
 }
+
+function getSupabase(){
+ return window.SmartPlatform?.supabase||null;
+}
+
+async function getCloudData(user){
+ const sb=getSupabase();
+ if(!sb)throw new Error("Smart Platform kunde inte laddas.");
+
+ const {data,error}=await sb
+  .from("user_data")
+  .select("data,updated_at")
+  .eq("user_id",user.id)
+  .eq("app_id",APP_ID)
+  .eq("data_key",KEY)
+  .maybeSingle();
+
+ if(error)throw error;
+ return data||null;
+}
+
+async function uploadCloudData(user,data){
+ const sb=getSupabase();
+ if(!sb)throw new Error("Smart Platform kunde inte laddas.");
+
+ const {error}=await sb.from("user_data").upsert({
+  user_id:user.id,
+  app_id:APP_ID,
+  data_key:KEY,
+  data:data,
+  updated_at:new Date().toISOString()
+ },{onConflict:"user_id,app_id,data_key"});
+
+ if(error)throw error;
+}
+
+function scheduleCloudSave(){
+ if(!currentUser||!cloudReady)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(()=>{
+  cloudSaveQueue=cloudSaveQueue.then(async()=>{
+   if(!currentUser||!cloudReady)return;
+   try{
+    await uploadCloudData(currentUser,db);
+    el("saveStatus").textContent="● Sparat lokalt och i molnet";
+   }catch(error){
+    console.error("Cloud save error:",error);
+    el("saveStatus").textContent="⚠ Molnsynkronisering misslyckades";
+    setAccountMessage("Kunde inte spara till molnet. Dina uppgifter finns kvar lokalt. Kontrollera anslutningen och försök synkronisera igen.","error");
+   }
+  });
+ },700);
+}
+
+async function initializeAccountSync(user,source="login"){
+ if(!user||syncInProgress)return;
+ syncInProgress=true;
+ cloudReady=false;
+ updateAccountUI();
+ setAccountMessage("Kontrollerar dina sparade uppgifter...");
+
+ try{
+  const cloudRow=await getCloudData(user);
+
+  if(cloudRow&&cloudRow.data){
+   const cloudData=cloudRow.data;
+   const choice=confirm(
+    "Det finns redan ett Car Garage kopplat till ditt konto.\n\n"+
+    "OK = Hämta och använda uppgifterna från molnet.\n"+
+    "Avbryt = Behålla uppgifterna på den här enheten."
+   );
+
+   if(choice){
+    db=normalizeDatabase(cloudData);
+    localStorage.setItem(KEY,JSON.stringify(db));
+    cloudReady=true;
+    renderAll();
+    renderInventory();
+    if(activeId&&car())openCar(activeId);
+    setAccountMessage("Dina uppgifter från molnet har hämtats.","success");
+    toast("Garage hämtat från molnet.");
+   }else{
+    const overwrite=confirm(
+     "Vill du ersätta uppgifterna i molnet med garaget på den här enheten?\n\n"+
+     "Detta skriver över det befintliga garaget på ditt konto."
+    );
+
+    if(overwrite){
+     await uploadCloudData(user,db);
+     cloudReady=true;
+     setAccountMessage("Dina lokala uppgifter har sparats till molnet.","success");
+     toast("Lokala uppgifter uppladdade.");
+    }else{
+     cloudReady=false;
+     setAccountMessage("Ingen synkronisering har gjorts. Dina lokala uppgifter är oförändrade.");
+    }
+   }
+  }else{
+   await uploadCloudData(user,db);
+   cloudReady=true;
+   setAccountMessage("Ditt konto saknade tidigare Car Garage-data. Dina lokala uppgifter har sparats till kontot.","success");
+   toast("Garage sparat till ditt konto.");
+  }
+ }catch(error){
+  console.error("Account sync error:",error);
+  cloudReady=false;
+  setAccountMessage("Synkroniseringen misslyckades: "+(error.message||"Okänt fel")+". Dina lokala uppgifter finns kvar.","error");
+ }finally{
+  syncInProgress=false;
+  updateAccountUI();
+ }
+}
+
+function normalizeDatabase(data){
+ const result=data&&typeof data==="object"?data:{};
+ if(!Array.isArray(result.cars))result.cars=[];
+ if(!Array.isArray(result.inventory))result.inventory=defaultInventory();
+ result.cars.forEach(normalizeCar);
+ return result;
+}
+
+async function syncNow(){
+ if(!currentUser)return;
+ if(!confirm("Vill du kontrollera och synkronisera ditt garage med molnet?"))return;
+ await initializeAccountSync(currentUser,"manual");
+}
+
+el("loginForm").onsubmit=async e=>{
+ e.preventDefault();
+ const sb=getSupabase();
+ if(!sb){setAccountMessage("Smart Platform kunde inte laddas. Kontrollera att config.js och smart-platform.js finns.","error");return}
+
+ const email=el("loginEmail").value.trim();
+ const password=el("loginPassword").value;
+ const button=e.target.querySelector('button[type="submit"]');
+ button.disabled=true;
+ button.textContent="Loggar in...";
+
+ try{
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  currentUser=data.user;
+  updateAccountUI();
+  await initializeAccountSync(currentUser,"login");
+ }catch(error){
+  setAccountMessage(error.message||"Kunde inte logga in.","error");
+ }finally{
+  button.disabled=false;
+  button.textContent="Logga in";
+ }
+};
+
+el("registerForm").onsubmit=async e=>{
+ e.preventDefault();
+ const sb=getSupabase();
+ if(!sb){setAccountMessage("Smart Platform kunde inte laddas.","error");return}
+
+ const email=el("registerEmail").value.trim();
+ const password=el("registerPassword").value;
+ const button=e.target.querySelector('button[type="submit"]');
+ button.disabled=true;
+ button.textContent="Skapar konto...";
+
+ try{
+  const {data,error}=await sb.auth.signUp({
+   email,password,
+   options:{emailRedirectTo:window.location.href}
+  });
+  if(error)throw error;
+
+  if(data.session&&data.user){
+   currentUser=data.user;
+   updateAccountUI();
+   await initializeAccountSync(currentUser,"register");
+  }else{
+   setAccountMessage("Kontot har skapats. Kontrollera din e-post och bekräfta kontot. Logga sedan in här för att synkronisera dina uppgifter.","success");
+  }
+ }catch(error){
+  setAccountMessage(error.message||"Kunde inte skapa konto.","error");
+ }finally{
+  button.disabled=false;
+  button.textContent="Skapa konto";
+ }
+};
+
+async function resetPassword(){
+ const sb=getSupabase();
+ if(!sb){setAccountMessage("Smart Platform kunde inte laddas.","error");return}
+ const email=el("loginEmail").value.trim();
+ if(!email){setAccountMessage("Skriv in din e-postadress i inloggningsfältet först.","error");return}
+
+ try{
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
+  if(error)throw error;
+  setAccountMessage("Instruktioner för att återställa lösenordet har skickats till din e-post.","success");
+ }catch(error){
+  setAccountMessage(error.message||"Kunde inte skicka återställningslänk.","error");
+ }
+}
+
+async function logout(){
+ const sb=getSupabase();
+ if(!sb)return;
+ if(!confirm("Vill du logga ut? Dina lokala uppgifter finns kvar på den här enheten."))return;
+
+ try{
+  cloudReady=false;
+  await sb.auth.signOut();
+  currentUser=null;
+  updateAccountUI();
+  setAccountMessage("Du är utloggad. Car Garage fortsätter fungera i gästläge.");
+  toast("Utloggad.");
+ }catch(error){
+  setAccountMessage(error.message||"Kunde inte logga ut.","error");
+ }
+}
+
+async function initializeAuth(){
+ const sb=getSupabase();
+ if(!sb){
+  setAccountMessage("Smart Platform kunde inte laddas. Gästläget fungerar fortfarande.");
+  updateAccountUI();
+  return;
+ }
+
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+
+  if(data.session?.user){
+   currentUser=data.session.user;
+   updateAccountUI();
+   await initializeAccountSync(currentUser,"startup");
+  }else{
+   currentUser=null;
+   cloudReady=false;
+   updateAccountUI();
+  }
+ }catch(error){
+  console.error("Auth initialization error:",error);
+  setAccountMessage("Kunde inte kontrollera inloggningsstatus. Gästläget fungerar fortfarande.","error");
+ }
+
+ sb.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT"){
+   currentUser=null;
+   cloudReady=false;
+   updateAccountUI();
+  }else if(session?.user){
+   currentUser=session.user;
+   updateAccountUI();
+  }
+ });
+}
+
 function latestMileage(c){
  const h=[...(c.mileageHistory||[])].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  return h.length?Number(h[h.length-1].mileage)||0:Number(c.mileage)||0;
@@ -461,7 +863,6 @@ function dueInfo(date,mileage,current){
  return["Planerad","good"];
 }
 
-/* Samlar service och besiktning som behöver uppmärksamhet */
 function getMaintenanceIssues(){
  const issues=[];
  db.cars.filter(c=>c.status!=="sold").forEach(c=>{
@@ -880,18 +1281,32 @@ function exportData(){
 }
 function importData(e){
  const f=e.target.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cars))throw Error();if(!confirm("Importera data? Nuvarande garage ersätts."))return;
- if(!Array.isArray(d.inventory))d.inventory=defaultInventory();d.cars.forEach(normalizeCar);db=d;save();renderAll();renderInventory();toast("Data importerad!");
- }catch(x){toast("Ogiltig säkerhetskopia")}};
+ r.onload=()=>{
+  try{
+   const d=JSON.parse(r.result);
+   if(!Array.isArray(d.cars))throw Error();
+   if(!confirm("Importera data? Nuvarande garage ersätts."))return;
+   if(!Array.isArray(d.inventory))d.inventory=defaultInventory();
+   d.cars.forEach(normalizeCar);
+   db=d;
+   save();renderAll();renderInventory();
+   toast("Data importerad!");
+  }catch(x){toast("Ogiltig säkerhetskopia")}
+ };
  r.readAsText(f);e.target.value="";
 }
 function clearAll(){
- if(!confirm("Radera alla fordon, lager och all historik?"))return;if(!confirm("Bekräfta en gång till."))return;
- db={cars:[],inventory:defaultInventory()};activeId=null;save();renderAll();renderInventory();showSection("garage");toast("All data raderad");
+ if(!confirm("Radera alla fordon, lager och all historik?"))return;
+ if(!confirm("Bekräfta en gång till."))return;
+ db={cars:[],inventory:defaultInventory()};
+ activeId=null;save();renderAll();renderInventory();showSection("garage");toast("All data raderad");
 }
 
 ["serviceDate","fuelDate","expenseDate","mileageDate","saleDate"].forEach(x=>el(x).value=dateNow());
-renderAll();renderInventory();
+renderAll();
+renderInventory();
+updateAccountUI();
+initializeAuth();
 </script>
 </body>
 </html>
