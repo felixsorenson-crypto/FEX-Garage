@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -89,6 +90,8 @@ p{line-height:1.5}
 .detail-hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
 .detail-image{width:180px;height:120px;border-radius:9px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:48px;overflow:hidden}
 .detail-image img{width:100%;height:100%;object-fit:cover}
+.detail-image-controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.detail-image-controls .btn{padding:8px 10px}
 .chart-wrap{height:260px;position:relative}
 .status-line,.dashboard-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px;background:var(--panel2);border-radius:8px;margin-bottom:8px;font-size:12px}
 .stock-card{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:10px}
@@ -315,7 +318,14 @@ p{line-height:1.5}
   </div>
   <div class="panel">
    <div class="detail-hero">
-    <div class="detail-image" id="detailImage">🚗</div>
+    <div>
+     <div class="detail-image" id="detailImage">🚗</div>
+     <div class="detail-image-controls">
+      <button class="btn" type="button" onclick="el('detailImageInput').click()">Lägg till/byta bild</button>
+      <button class="btn btn-danger" type="button" id="removeCarImageButton" onclick="removeCarImage()" style="display:none">Ta bort bild</button>
+      <input id="detailImageInput" type="file" accept="image/*" style="display:none" onchange="updateCarImage(event)">
+     </div>
+    </div>
     <div><div class="small muted" id="detailPlate">FORDON</div><h2 id="detailName" style="font-size:25px;margin:8px 0"></h2><div class="muted small" id="detailMeta"></div><div style="margin-top:12px"><span class="badge good" id="detailFuel"></span></div></div>
    </div>
    <div class="grid stats" style="margin-bottom:0">
@@ -1025,13 +1035,83 @@ function renderAll(){updateDashboard();renderGarage();if(activeId&&car())renderC
 
 function compress(file){
  return new Promise((resolve,reject)=>{
-  const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{
-   const s=Math.min(1,1000/Math.max(img.width,img.height)),cv=document.createElement("canvas");
-   cv.width=img.width*s;cv.height=img.height*s;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);resolve(cv.toDataURL("image/jpeg",.7));
-  };img.onerror=reject;img.src=e.target.result};r.onerror=reject;r.readAsDataURL(file);
+  const r=new FileReader();
+  r.onload=e=>{
+   const img=new Image();
+   img.onload=()=>{
+    const s=Math.min(1,1000/Math.max(img.width,img.height)),cv=document.createElement("canvas");
+    cv.width=img.width*s;
+    cv.height=img.height*s;
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    resolve(cv.toDataURL("image/jpeg",.7));
+   };
+   img.onerror=reject;
+   img.src=e.target.result;
+  };
+  r.onerror=reject;
+  r.readAsDataURL(file);
  });
 }
-el("carImage").addEventListener("change",async e=>{imageData=e.target.files[0]?await compress(e.target.files[0]):""});
+
+/* Bildhantering för nya och redan registrerade fordon */
+el("carImage").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ imageData="";
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  toast("Välj en bildfil.");
+  e.target.value="";
+  return;
+ }
+
+ try{
+  imageData=await compress(file);
+ }catch(error){
+  console.error("Image compression error:",error);
+  toast("Bilden kunde inte läsas in.");
+  e.target.value="";
+ }
+});
+
+async function updateCarImage(event){
+ const file=event.target.files?.[0];
+ event.target.value="";
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  toast("Välj en bildfil.");
+  return;
+ }
+
+ const c=car();
+ if(!c)return;
+
+ try{
+  const compressedImage=await compress(file);
+  c.image=compressedImage;
+  save();
+  renderAll();
+  openCar(activeId);
+  toast("Fordonsbild uppdaterad!");
+ }catch(error){
+  console.error("Image update error:",error);
+  toast("Bilden kunde inte läsas in.");
+ }
+}
+
+function removeCarImage(){
+ const c=car();
+ if(!c||!c.image)return;
+
+ if(!confirm("Vill du ta bort bilden från fordonet?"))return;
+
+ delete c.image;
+ save();
+ renderAll();
+ openCar(activeId);
+ toast("Fordonsbild borttagen.");
+}
 
 function newCar(o){
  return {id:id(),...o,mileage:Number(o.mileage)||0,purchaseMileage:Number(o.purchaseMileage)||0,purchasePrice:Number(o.purchasePrice)||0,
@@ -1046,7 +1126,7 @@ el("carForm").onsubmit=e=>{
   purchasePrice:el("purchasePrice").value,purchaseDate:el("purchaseDate").value,color:el("color").value,notes:el("carNotes").value,image:imageData
  });
  if(c.mileage>c.purchaseMileage)c.mileageHistory.push({id:id(),date:dateNow(),mileage:c.mileage,notes:"Mätarställning vid registrering"});
- db.cars.push(c);save();renderAll();e.target.reset();imageData="";showSection("garage");toast("Fordon tillagt!");
+ db.cars.push(c);save();renderAll();e.target.reset();imageData="";el("carImage").value="";showSection("garage");toast("Fordon tillagt!");
 };
 
 function openCar(idValue){
@@ -1061,6 +1141,8 @@ function openCar(idValue){
  el("detailCosts").textContent=money(costs(c));
  el("detailPerMile").textContent=driven(c)?money(costs(c)/driven(c)):"–";
  el("detailImage").innerHTML=c.image?`<img src="${c.image}" alt="">`:"🚘";
+ el("removeCarImageButton").style.display=c.image?"inline-block":"none";
+ el("detailImageInput").value="";
  el("vehicleInfo").innerHTML=`
  <p><b>Registreringsnummer:</b> ${esc(c.plate||"–")}</p>
  <p><b>Årsmodell:</b> ${esc(c.year||"–")}</p>
