@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="sv">
 <head>
@@ -6,7 +7,7 @@
 <title>Car Garage</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://felixsorenson-crypto.github.io/Smart-Platform/config.js"></script>
-<script src="https://felixsorenson-crypto.github.io/Smart-Platform/smart-platform.js"></script>
+<script type="module" src="https://felixsorenson-crypto.github.io/Smart-Platform/smart-platform.js"></script>
 <style>
 :root{
  --bg:#0d131c;--panel:#17212e;--panel2:#202d3c;
@@ -117,20 +118,21 @@ p{line-height:1.5}
 .account-dot.online{background:var(--green)}
 .account-dot.offline{background:var(--red)}
 .account-notice{background:var(--panel2);padding:12px;border-radius:8px;color:var(--muted);font-size:12px;line-height:1.5;margin:12px 0}
-.account-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 .account-message{font-size:12px;line-height:1.5;color:var(--muted);margin-top:10px;min-height:18px}
 .account-message.error{color:var(--red)}
 .account-message.success{color:var(--green)}
 .account-email{font-size:13px;color:var(--green);overflow-wrap:anywhere}
 .account-actions{display:flex;gap:8px;flex-wrap:wrap}
 .account-hidden{display:none!important}
+.auth-box{max-width:480px}
+.auth-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.auth-buttons button{flex:1;min-width:120px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233b34;color:#b5ffdc;padding:12px 20px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
 #toast.show{opacity:1}
 @media(max-width:850px){
  .vehicle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .two-col{grid-template-columns:1fr}
- .account-grid{grid-template-columns:1fr}
 }
 @media(max-width:520px){
  .container{padding:15px 11px}.vehicle-grid{grid-template-columns:1fr}
@@ -173,39 +175,27 @@ p{line-height:1.5}
    </div>
 
    <div id="accountLoggedOut">
-    <div class="account-grid">
-     <div>
-      <h3>Logga in</h3>
-      <form id="loginForm">
-       <div class="field">
-        <label>E-post</label>
-        <input id="loginEmail" type="email" autocomplete="email" required>
-       </div>
-       <div class="field">
-        <label>Lösenord</label>
-        <input id="loginPassword" type="password" autocomplete="current-password" required>
-       </div>
-       <div class="account-actions">
-        <button class="btn btn-primary" type="submit">Logga in</button>
-        <button class="btn" type="button" onclick="resetPassword()">Glömt lösenord?</button>
-       </div>
-      </form>
-     </div>
+    <div class="auth-box">
+     <h3>Logga in eller skapa konto</h3>
+     <p class="small muted">Använd samma e-postadress och lösenord oavsett om du vill logga in eller skapa ett nytt konto.</p>
 
-     <div>
-      <h3>Skapa konto</h3>
-      <form id="registerForm">
-       <div class="field">
-        <label>E-post</label>
-        <input id="registerEmail" type="email" autocomplete="email" required>
-       </div>
-       <div class="field">
-        <label>Lösenord (minst 6 tecken)</label>
-        <input id="registerPassword" type="password" autocomplete="new-password" minlength="6" required>
-       </div>
-       <button class="btn btn-primary" type="submit">Skapa konto</button>
-      </form>
-     </div>
+     <form id="authForm">
+      <div class="field">
+       <label>E-post</label>
+       <input id="authEmail" type="email" autocomplete="email" required placeholder="namn@exempel.se">
+      </div>
+      <div class="field">
+       <label>Lösenord</label>
+       <input id="authPassword" type="password" autocomplete="current-password" required placeholder="Minst 6 tecken">
+      </div>
+      <div class="auth-buttons">
+       <button class="btn btn-primary" type="submit" id="loginButton">Logga in</button>
+       <button class="btn" type="button" id="registerButton">Skapa konto</button>
+      </div>
+      <div style="margin-top:12px">
+       <button class="btn" type="button" onclick="resetPassword()">Glömt lösenord?</button>
+      </div>
+     </form>
     </div>
    </div>
 
@@ -686,69 +676,96 @@ async function syncNow(){
  await initializeAccountSync(currentUser,"manual");
 }
 
-el("loginForm").onsubmit=async e=>{
- e.preventDefault();
+/* Gemensamt formulär för inloggning och registrering */
+async function authenticate(mode){
  const sb=getSupabase();
- if(!sb){setAccountMessage("Smart Platform kunde inte laddas. Kontrollera att config.js och smart-platform.js finns.","error");return}
 
- const email=el("loginEmail").value.trim();
- const password=el("loginPassword").value;
- const button=e.target.querySelector('button[type="submit"]');
- button.disabled=true;
- button.textContent="Loggar in...";
-
- try{
-  const {data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  currentUser=data.user;
-  updateAccountUI();
-  await initializeAccountSync(currentUser,"login");
- }catch(error){
-  setAccountMessage(error.message||"Kunde inte logga in.","error");
- }finally{
-  button.disabled=false;
-  button.textContent="Logga in";
+ if(!sb){
+  setAccountMessage("Smart Platform kunde inte laddas. Kontrollera anslutningen och försök igen.","error");
+  return;
  }
-};
 
-el("registerForm").onsubmit=async e=>{
- e.preventDefault();
- const sb=getSupabase();
- if(!sb){setAccountMessage("Smart Platform kunde inte laddas.","error");return}
+ const email=el("authEmail").value.trim();
+ const password=el("authPassword").value;
 
- const email=el("registerEmail").value.trim();
- const password=el("registerPassword").value;
- const button=e.target.querySelector('button[type="submit"]');
- button.disabled=true;
- button.textContent="Skapar konto...";
+ if(!email||!password){
+  setAccountMessage("Fyll i både e-postadress och lösenord.","error");
+  return;
+ }
+
+ if(mode==="register"&&password.length<6){
+  setAccountMessage("Lösenordet måste innehålla minst 6 tecken.","error");
+  return;
+ }
+
+ const loginButton=el("loginButton");
+ const registerButton=el("registerButton");
+
+ loginButton.disabled=true;
+ registerButton.disabled=true;
+ loginButton.textContent=mode==="login"?"Loggar in...":"Loggar in...";
+ registerButton.textContent=mode==="register"?"Skapar konto...":"Skapa konto";
+
+ setAccountMessage(mode==="login"?"Loggar in...":"Skapar konto...");
 
  try{
-  const {data,error}=await sb.auth.signUp({
-   email,password,
-   options:{emailRedirectTo:window.location.href}
-  });
-  if(error)throw error;
+  let result;
 
-  if(data.session&&data.user){
-   currentUser=data.user;
-   updateAccountUI();
-   await initializeAccountSync(currentUser,"register");
+  if(mode==="login"){
+   result=await sb.auth.signInWithPassword({email,password});
   }else{
-   setAccountMessage("Kontot har skapats. Kontrollera din e-post och bekräfta kontot. Logga sedan in här för att synkronisera dina uppgifter.","success");
+   result=await sb.auth.signUp({
+    email,
+    password,
+    options:{emailRedirectTo:window.location.href}
+   });
+  }
+
+  if(result.error)throw result.error;
+
+  if(result.data.session&&result.data.user){
+   currentUser=result.data.user;
+   updateAccountUI();
+   await initializeAccountSync(currentUser,mode);
+  }else if(mode==="register"){
+   setAccountMessage(
+    "Kontot har skapats! Kontrollera din e-post och bekräfta kontot. Därefter kan du logga in här.",
+    "success"
+   );
+  }else{
+   setAccountMessage("Inloggningen kunde inte slutföras. Försök igen.","error");
   }
  }catch(error){
-  setAccountMessage(error.message||"Kunde inte skapa konto.","error");
+  console.error("Authentication error:",error);
+  setAccountMessage(error.message||"Något gick fel. Försök igen.","error");
  }finally{
-  button.disabled=false;
-  button.textContent="Skapa konto";
+  loginButton.disabled=false;
+  registerButton.disabled=false;
+  loginButton.textContent="Logga in";
+  registerButton.textContent="Skapa konto";
  }
+}
+
+el("authForm").onsubmit=e=>{
+ e.preventDefault();
+ authenticate("login");
+};
+
+el("registerButton").onclick=()=>{
+ if(!el("authForm").reportValidity())return;
+ authenticate("register");
 };
 
 async function resetPassword(){
  const sb=getSupabase();
  if(!sb){setAccountMessage("Smart Platform kunde inte laddas.","error");return}
- const email=el("loginEmail").value.trim();
- if(!email){setAccountMessage("Skriv in din e-postadress i inloggningsfältet först.","error");return}
+
+ const email=el("authEmail").value.trim();
+ if(!email){
+  setAccountMessage("Skriv in din e-postadress först.","error");
+  el("authEmail").focus();
+  return;
+ }
 
  try{
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
@@ -776,8 +793,18 @@ async function logout(){
  }
 }
 
+/* Vänta på att ES-modulen Smart Platform har laddats */
 async function initializeAuth(){
+ const maxAttempts=100;
+ let attempts=0;
+
+ while(!window.SmartPlatform&&attempts<maxAttempts){
+  await new Promise(resolve=>setTimeout(resolve,100));
+  attempts++;
+ }
+
  const sb=getSupabase();
+
  if(!sb){
   setAccountMessage("Smart Platform kunde inte laddas. Gästläget fungerar fortfarande.");
   updateAccountUI();
